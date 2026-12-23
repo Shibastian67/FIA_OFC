@@ -1,0 +1,40 @@
+# Fusion Core — plan de arquitectura
+
+Estado: diseño inicial. No es un modelo entrenado ni un servicio desplegado.
+
+## Objetivo
+Fusion IA será un asistente personal, privado y pensado para usarse desde Android. La aplicación móvil será el cliente; el modelo y las herramientas se ejecutarán detrás de un servidor seguro. OpenRouter no será el cerebro principal.
+
+## Arquitectura
+1. **Fusion App (PWA):** interfaz móvil, historial local y envío de mensajes a un endpoint propio: `POST /api/chat`. No contiene claves de proveedores.
+2. **Fusion Gateway (Cloudflare Worker):** autentica el dispositivo, valida las solicitudes, aplica límites y comunica la aplicación con el motor. CORS no sustituye la autenticación.
+3. **Fusion Core:** modelo base abierto personalizado mediante ajuste fino/LoRA. El adaptador entrenado será propio del proyecto; no se afirmará que existe hasta entrenarlo, evaluarlo y desplegarlo.
+4. **Fusion Tools:** búsqueda web y lectura de páginas como herramientas explícitas, limitadas y validadas; sin acceso irrestricto a la red.
+5. **Fusion Memory:** inicialmente historial local en el dispositivo. Memoria sincronizada se añadirá después con autenticación y controles de borrado.
+
+## Android
+La primera versión ejecutará el modelo en un servidor para no sobrecargar el teléfono. La interfaz será adaptable a Android y podrá instalarse como PWA. Un modelo local pequeño para uso sin conexión queda como mejora futura.
+
+## Entrenamiento
+No entrenaremos un LLM desde cero. Empezaremos con un modelo base abierto compatible y un adaptador LoRA, con un conjunto de ejemplos revisado manualmente. No se incluirán claves, datos privados ni conversaciones personales sin consentimiento.
+
+## Seguridad y costos
+- Nunca guardar secretos en `index.html`, GitHub ni almacenamiento del navegador.
+- Autenticar el dispositivo en el Worker; validar tamaño, formato y frecuencia de solicitudes.
+- Restringir las herramientas web y bloquear destinos internos/privados.
+- No habilitar facturación ni servicios de pago sin aprobación explícita y supervisión de un adulto responsable.
+- No iniciar entrenamiento en GPU de pago. Primero se verificará una ruta gratuita y sus límites.
+
+## Estado actual
+El frontend existente usa un selector de modelos externos y envía `model`, `effort` y mensajes al Worker. La migración deberá reemplazar ese contrato por `POST /api/chat` de Fusion Core. El Worker desplegado no se considera migrado hasta revisar y probar su código real.
+
+## Hitos
+1. Confirmar acceso de escritura a GitHub.
+2. Definir el contrato `/api/chat` y migrar la interfaz sin romper el historial.
+3. Preparar y revisar el conjunto de entrenamiento.
+4. Entrenar y evaluar un adaptador sin incurrir en cargos.
+5. Desplegar el motor y conectarlo al Worker.
+6. Probar desde Android y añadir búsqueda web segura.
+
+## Criterio de finalización
+Fusion Core solo se marcará como operativo cuando el modelo personalizado esté entrenado y evaluado, el Worker lo invoque sin OpenRouter, el acceso esté autenticado y la aplicación funcione desde Android.
