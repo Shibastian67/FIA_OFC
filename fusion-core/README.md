@@ -13,10 +13,11 @@ El Worker ya tiene el binding AI y la variable `FUSION_AI_ENABLED=false`. No se 
 
 ## Entrenar el adaptador
 1. Abre [el cuaderno de entrenamiento en Google Colab](https://colab.research.google.com/github/Shibastian67/FIA_OFC/blob/main/fusion-core/colab_train.ipynb).
-2. Usa solo la GPU gratuita si está disponible. Si Colab no ofrece GPU gratuita, detén el proceso; no cambies a hardware de pago.
-3. El dataset actual `fusion_seed.jsonl` contiene 82 ejemplos originales en español. El cuaderno comprueba duplicados y campos vacíos; el script reserva ejemplos para validación. Sigue siendo un prototipo de comportamiento, no basta para crear una IA de alta capacidad ni para adquirir conocimiento amplio.
-4. Ejecuta el cuaderno. Produce `adapter_config.json` y `adapter_model.safetensors`.
-5. Conserva el ZIP privado. No subas los pesos a GitHub ni compartas tokens.
+2. Ejecuta primero la instalación y el preflight CPU. Este paso descarga el tokenizer, valida el dataset y comprueba que la plantilla de chat y las etiquetas estén alineadas; no carga los pesos del modelo ni entrena.
+3. Después, usa solo la GPU gratuita si está disponible. Si Colab no ofrece GPU gratuita, detén el proceso; no cambies a hardware de pago.
+4. El dataset actual `fusion_seed.jsonl` contiene 82 ejemplos originales en español. El script reserva ejemplos para validación. Sigue siendo un prototipo de comportamiento, no basta para crear una IA de alta capacidad ni para adquirir conocimiento amplio.
+5. Solo si el preflight termina correctamente y hay GPU gratuita, ejecuta el entrenamiento. Produce `adapter_config.json` y `adapter_model.safetensors`.
+6. Conserva el ZIP privado. No subas los pesos a GitHub ni compartas tokens.
 
 ## Compatibilidad de Cloudflare
 El adaptador se entrena para `mistralai/Mistral-7B-Instruct-v0.2` con LoRA rank 8 y módulos `q_proj`, `k_proj`, `v_proj`, `o_proj`. Cloudflare requiere los nombres exactos `adapter_config.json` y `adapter_model.safetensors`, un adaptador menor de 300 MB y `model_type: mistral`.
@@ -31,7 +32,7 @@ Cloudflare documenta LoRA inference como beta abierta sin coste durante la beta.
 
 
 ## Calidad y evaluación del dataset
-El conjunto actual contiene 82 pares de instrucción/respuesta escritos para este proyecto. El entrenamiento separa aproximadamente un 10% como validación, fija semillas reproducibles y conserva el checkpoint con menor pérdida de validación. Esta métrica solo mide ajuste al conjunto reservado: antes de activar el modelo habrá que probar conversaciones nuevas, casos límite, precisión, seguridad y consistencia. No se debe interpretar una pérdida baja como prueba de inteligencia general.
+El conjunto actual contiene 82 pares de instrucción/respuesta escritos para este proyecto. El entrenamiento separa aproximadamente un 10% como validación, fija semillas reproducibles y conserva el checkpoint con menor pérdida de validación. El preflight CPU valida el chat template antes de solicitar GPU. La plantilla base de Mistral-7B-Instruct-v0.2 admite roles user y assistant; por eso el prompt de sistema se integra al primer mensaje user, en vez de enviarse como rol system. Esta métrica solo mide ajuste al conjunto reservado: antes de activar el modelo habrá que probar conversaciones nuevas, casos límite, precisión, seguridad y consistencia. No se debe interpretar una pérdida baja como prueba de inteligencia general.
 
 ## Evaluación independiente
 
