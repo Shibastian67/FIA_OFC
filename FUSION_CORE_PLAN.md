@@ -7,8 +7,8 @@ Fusion IA será un asistente personal, privado y pensado para usarse desde Andro
 
 ## Arquitectura
 1. **Fusion App (PWA):** interfaz móvil, historial local y envío de mensajes a un endpoint propio: `POST /api/chat`. No contiene claves de proveedores.
-2. **Fusion Gateway (Cloudflare Worker):** autentica el dispositivo, valida las solicitudes, aplica límites y comunica la aplicación con el motor. CORS no sustituye la autenticación.
-3. **Fusion Core:** modelo base abierto personalizado mediante ajuste fino/LoRA. El adaptador entrenado será propio del proyecto; no se afirmará que existe hasta entrenarlo, evaluarlo y desplegarlo.
+2. **Fusion Gateway (Cloudflare Worker):** autentica el dispositivo, valida solicitudes y llama a Workers AI mediante el binding AI. CORS no sustituye la autenticación.
+3. **Fusion Core:** adaptador LoRA propio entrenado sobre Mistral 7B Instruct v0.2 y ejecutado con Workers AI. No se afirmará que existe hasta entrenarlo, evaluarlo y desplegarlo.
 4. **Fusion Tools:** búsqueda web y lectura de páginas como herramientas explícitas, limitadas y validadas; sin acceso irrestricto a la red.
 5. **Fusion Memory:** inicialmente historial local en el dispositivo. Memoria sincronizada se añadirá después con autenticación y controles de borrado.
 
@@ -30,16 +30,17 @@ No entrenaremos un LLM desde cero. Empezaremos con un modelo base abierto compat
 - **Completado:** `fusion-ia-server` fue actualizado y desplegado con `GET /api/health` y `POST /api/chat`. El código desplegado ya no llama a OpenRouter.
 - **Completado:** el gateway exige el secreto `FUSION_CLIENT_KEY` en el encabezado Bearer y valida mensajes antes de reenviarlos.
 - **Pendiente:** el Worker todavía no tiene configurados `FUSION_CLIENT_KEY`, `FUSION_CORE_URL` ni `FUSION_CORE_TOKEN`; por eso el estado de salud debe ser `pending` y no debe procesar chats.
-- **Pendiente:** alojar el servicio FastAPI de `fusion-core/server.py`, cargar un modelo base y posteriormente entrenar/evaluar un adaptador LoRA propio.
+- **Completado:** el Worker tiene el binding AI de Cloudflare Workers AI y quedó desplegado para ejecutar un adaptador LoRA Mistral cuando esté configurado.
+- **Pendiente:** entrenar el adaptador propio, registrarlo en Cloudflare y configurar los secretos/variables. La ejecución sigue desactivada por defecto.
 
-El endpoint de la app es `POST /api/chat` con `{ messages, max_tokens, temperature }`. El Worker reenvía a `FUSION_CORE_URL/v1/chat/completions` y usa `FUSION_CORE_TOKEN` como Bearer, que debe coincidir con el valor `FUSION_API_TOKEN` configurado en el servidor FastAPI.
+El endpoint de la app es `POST /api/chat` con `{ messages, max_tokens, temperature }`. El Worker usa `env.AI.run` con el modelo compatible `@cf/mistral/mistral-7b-instruct-v0.2-lora` y el identificador `FUSION_LORA_ID`. Requiere `FUSION_CLIENT_KEY` y `FUSION_AI_ENABLED=true`; por seguridad, ambos permanecen sin configurar hasta tener el adaptador y revisar el uso gratuito.
 
 ## Hitos
 1. Confirmar acceso de escritura a GitHub.
 2. Definir el contrato `/api/chat` y migrar la interfaz sin romper el historial.
 3. Preparar y revisar el conjunto de entrenamiento.
 4. Entrenar y evaluar un adaptador sin incurrir en cargos.
-5. Desplegar el motor y conectarlo al Worker.
+5. Registrar el adaptador LoRA en Workers AI y conectarlo al Worker.
 6. Probar desde Android y añadir búsqueda web segura.
 
 ## Criterio de finalización
