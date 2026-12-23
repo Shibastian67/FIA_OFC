@@ -17,7 +17,7 @@ Fusion Core separa el modelo de la interfaz Android y del Cloudflare Worker.
 4. Definir `FUSION_BASE_MODEL` si se desea cambiar el modelo base.
 5. Ejecutar `uvicorn server:app --host 0.0.0.0 --port 8000`.
 
-El primer arranque puede descargar el modelo base desde Hugging Face y requiere Internet y memoria suficiente. Para inferencia fluida se recomienda una GPU compatible; CPU puede ser muy lenta.
+El primer arranque puede descargar el modelo base abierto `Qwen/Qwen2.5-0.5B-Instruct` desde Hugging Face y requiere Internet y memoria suficiente. Este modelo es solo el punto de partida, no un modelo creado por Fusion IA. Para inferencia fluida se recomienda una GPU compatible; CPU puede ser muy lenta.
 
 ## Entrenamiento LoRA
 El script `train_lora.py` prepara un adaptador con PEFT. No se ejecuta automáticamente ni inicia servicios de pago. Requiere un conjunto de datos revisado en JSONL con campos `instruction` y `response`.
@@ -30,7 +30,7 @@ Después de entrenar y evaluar el adaptador, establecer `FUSION_ADAPTER_PATH=ada
 
 ## Seguridad
 - No guardar tokens, contraseñas ni claves en este repositorio.
-- El servicio exige Bearer token.
+- El servicio exige Bearer token mediante `FUSION_API_TOKEN`. En Cloudflare, el secreto `FUSION_CORE_TOKEN` debe tener exactamente el mismo valor; el gateway lo reenvía al servicio FastAPI. El gateway también exige `FUSION_CLIENT_KEY`, una clave distinta que la aplicación introduce en el campo de acceso privado.
 - Mantener el puerto privado y permitir tráfico público solo a través del gateway autenticado.
 - No se incluye búsqueda web todavía; se añadirá como herramienta limitada y con protección contra destinos internos.
 - No se habilita facturación ni se despliega infraestructura de pago desde este repositorio.
