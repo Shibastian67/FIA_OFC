@@ -32,3 +32,14 @@ Cloudflare documenta LoRA inference como beta abierta sin coste durante la beta.
 
 ## Calidad y evaluación del dataset
 El conjunto actual contiene 82 pares de instrucción/respuesta escritos para este proyecto. El entrenamiento separa aproximadamente un 10% como validación, fija semillas reproducibles y conserva el checkpoint con menor pérdida de validación. Esta métrica solo mide ajuste al conjunto reservado: antes de activar el modelo habrá que probar conversaciones nuevas, casos límite, precisión, seguridad y consistencia. No se debe interpretar una pérdida baja como prueba de inteligencia general.
+
+## Evaluación independiente
+
+Las preguntas de evaluación están separadas del entrenamiento:
+- `fusion_eval_cases.jsonl`: 24 casos inéditos con criterios y fallos críticos.
+- `EVALUATION_GUIDE.md`: protocolo de revisión y puntuación humana.
+- `evaluate_results.py`: genera plantillas e informes offline; no llama a modelos ni servicios.
+- `test_evaluator.py`: pruebas unitarias del evaluador.
+- `evaluation_run_metadata.example.json`: ejemplo de metadatos para registrar cada ejecución.
+
+El evaluador aún no se ha ejecutado en Python y no hay adaptador entrenado para evaluar. Consulta la guía antes de usarlo. Nunca mezcles los casos ni las respuestas de evaluación con `fusion_seed.jsonl`.
