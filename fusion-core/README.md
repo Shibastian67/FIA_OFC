@@ -44,3 +44,8 @@ Las preguntas de evaluación están separadas del entrenamiento:
 - `evaluation_run_metadata.example.json`: ejemplo de metadatos para registrar cada ejecución.
 
 El evaluador aún no se ha ejecutado en Python y no hay adaptador entrenado para evaluar. Consulta la guía antes de usarlo. Nunca mezcles los casos ni las respuestas de evaluación con `fusion_seed.jsonl`.
+
+
+## Automatización de comprobaciones
+
+El workflow `.github/workflows/fusion-core-checks.yml` ejecuta en GitHub Actions la compilación sintáctica de los scripts Python, las pruebas unitarias del evaluador y validaciones estructurales del notebook y los JSONL. No instala ni carga Mistral, no requiere GPU y no ejecuta inferencia. La protección de informes también impide sobrescribir un archivo de salida existente. La existencia del workflow no equivale a una ejecución exitosa: consulta el estado de Actions antes de considerar las pruebas aprobadas.
