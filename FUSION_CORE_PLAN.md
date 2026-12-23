@@ -26,16 +26,16 @@ No entrenaremos un LLM desde cero. Empezaremos con un modelo base abierto compat
 - No iniciar entrenamiento en GPU de pago. Primero se verificará una ruta gratuita y sus límites.
 
 ## Estado actual (23 de diciembre de 2026)
-- **Completado:** la interfaz `index.html` ya muestra únicamente Fusion Core; eliminó el selector de modelos externos, el selector de esfuerzo y las referencias a proveedores externos. El historial local conserva su clave de almacenamiento anterior.
+- **Completado:** la interfaz `index.html` mantiene Fusion Core como único motor visible y ahora incluye un selector de esfuerzo (Ligero, Equilibrado, Profundo), deshabilitado hasta que el gateway confirme `ready`. El nivel elegido se conserva localmente.
 - **Completado:** `fusion-ia-server` fue actualizado y desplegado con `GET /api/health` y `POST /api/chat`. El código desplegado ya no llama a OpenRouter.
 - **Completado:** el gateway exige el secreto `FUSION_CLIENT_KEY` en el encabezado Bearer y valida mensajes antes de reenviarlos.
-- **Pendiente:** el Worker todavía no tiene configurados `FUSION_CLIENT_KEY`, `FUSION_CORE_URL` ni `FUSION_CORE_TOKEN`; por eso el estado de salud debe ser `pending` y no debe procesar chats.
+- **Pendiente:** aún faltan `FUSION_CLIENT_KEY` y `FUSION_LORA_ID`; `FUSION_AI_ENABLED` continúa en `false`. El estado debe seguir siendo `pending` y no debe procesar chats.
 - **Completado:** el Worker tiene el binding `AI` de Cloudflare Workers AI y quedó desplegado para ejecutar el adaptador LoRA Mistral cuando esté configurado.
 - **Completado:** `FUSION_AI_ENABLED` está establecido explícitamente en `false`; el Worker no ejecutará inferencias.
 - **Verificado:** Cloudflare no muestra secretos configurados para este Worker y la cuenta no tiene fine-tunes LoRA registrados todavía.
 - **Pendiente:** entrenar el adaptador propio, registrarlo en Cloudflare y configurar `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`. La ejecución seguirá desactivada hasta revisar el límite de uso gratuito.
 
-El endpoint de la app es `POST /api/chat` con `{ messages, max_tokens, temperature }`. El Worker usa `env.AI.run` con el modelo compatible `@cf/mistral/mistral-7b-instruct-v0.2-lora` y el identificador `FUSION_LORA_ID`. Requiere `FUSION_CLIENT_KEY` y `FUSION_AI_ENABLED=true`; por seguridad, ambos permanecen sin configurar hasta tener el adaptador y revisar el uso gratuito.
+El endpoint de la app es `POST /api/chat` con `{ messages, effort }`, donde `effort` solo admite `low`, `medium` o `high`. El Worker traduce esos valores a presupuestos de salida de 96, 160 y 256 tokens, respectivamente, y añade una instrucción de estilo limitada para cada nivel. El cliente no decide el modelo ni puede elevar el máximo de tokens. El Worker usa `env.AI.run` con `@cf/mistral/mistral-7b-instruct-v0.2-lora` y `FUSION_LORA_ID`. Requiere `FUSION_CLIENT_KEY`, `FUSION_LORA_ID` y `FUSION_AI_ENABLED=true`; siguen sin configurarse/activar hasta tener el adaptador y revisar los límites gratuitos.
 
 ## Hitos
 1. Confirmar acceso de escritura a GitHub.
@@ -47,3 +47,19 @@ El endpoint de la app es `POST /api/chat` con `{ messages, max_tokens, temperatu
 
 ## Criterio de finalización
 Fusion Core solo se marcará como operativo cuando el modelo personalizado esté entrenado y evaluado, el Worker lo invoque sin OpenRouter, el acceso esté autenticado y la aplicación funcione desde Android.
+
+## Selector de modelos y nivel de esfuerzo
+
+- **Modelo actual:** solo existe una ruta de inferencia diseñada: Fusion Core, un adaptador LoRA propio sobre Mistral 7B Instruct v0.2. No mostrar un selector de modelos con varias opciones ficticias.
+- **Selector de modelos futuro:** reaparecerá cuando haya al menos dos variantes propias reales, entrenadas o configuradas, evaluadas y registradas. Cada opción estará en una lista permitida del servidor; el cliente nunca podrá enviar un identificador arbitrario de modelo. No se volverán a incluir proveedores externos como si fueran modelos propios.
+- **Nivel de esfuerzo:** ya está preparado con tres presets. Ligero prioriza brevedad (96 tokens), Equilibrado ofrece una respuesta normal (160 tokens) y Profundo asigna el máximo actual (256 tokens) y pide revisar supuestos/cálculos con más cuidado. Esto regula el presupuesto y las instrucciones, no aumenta los parámetros del modelo ni garantiza razonamiento de nivel superior.
+- **Estado del selector:** permanece bloqueado mientras `/api/health` devuelva `pending`. El gateway solo lo acepta cuando la inferencia se active de forma deliberada y mantiene el límite máximo en el servidor.
+- **Costos/seguridad:** los límites de tokens no se elevarán hasta verificar el plan y la asignación disponible. No se activará facturación ni se habilitará inferencia como parte de este cambio.
+
+## Cambios del 23 de diciembre de 2026
+
+- La app ahora envía `effort` en vez de solicitar un `max_tokens` arbitrario.
+- El Worker valida estrictamente los tres niveles y aplica el presupuesto correspondiente.
+- Se preservaron el binding Workers AI (`AI`) y la variable `FUSION_AI_ENABLED=false`.
+- Despliegue del gateway actualizado: `53f9d105fa504b488f6c06f2365bb0af`.
+- La inferencia continúa desactivada; no se ha llamado a `env.AI.run` desde la app.
