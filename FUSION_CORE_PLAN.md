@@ -63,3 +63,12 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - Se preservaron el binding Workers AI (`AI`) y la variable `FUSION_AI_ENABLED=false`.
 - Despliegue del gateway actualizado: `53f9d105fa504b488f6c06f2365bb0af`.
 - La inferencia continúa desactivada; no se ha llamado a `env.AI.run` desde la app.
+## Preparación de entrenamiento (23 de diciembre de 2026)
+
+- **Dataset:** `fusion-core/fusion_seed.jsonl` ahora contiene 82 ejemplos originales en español, con 0 duplicados de instrucción y 0 campos vacíos en la revisión estructural.
+- **Alcance:** los ejemplos enseñan principalmente estilo, honestidad, programación general y conducta del asistente. No son una base de conocimiento amplia ni demuestran capacidad de razonamiento avanzado.
+- **Script:** `train_lora.py` ahora valida entradas, exige al menos 50 ejemplos únicos, usa el chat template tokenizado para alinear el enmascaramiento del prompt y se detiene si detecta desalineación o una respuesta sin tokens entrenables.
+- **Evaluación:** reserva aproximadamente el 10% de los ejemplos para validación, fija semillas reproducibles y conserva el checkpoint con menor pérdida de validación.
+- **Notebook:** `colab_train.ipynb` comprueba el dataset antes de entrenar. Sigue deteniéndose si no hay GPU CUDA; no se debe cambiar a hardware de pago.
+- **Pendiente:** todavía no se ha ejecutado el entrenamiento, no se ha medido pérdida de validación y no se ha generado un adaptador. La revisión realizada fue estructural, no una prueba real de GPU.
+- **Criterio antes de activar:** evaluar conversaciones nuevas fuera del dataset, revisar precisión y seguridad, y confirmar que el adaptador cumple el formato y tamaño de Cloudflare.
