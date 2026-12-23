@@ -35,3 +35,35 @@ Razonamiento, incertidumbre, Luau, Python, depuración, seguridad, web/CORS, arq
 
 ## Estado
 Conjunto inicial de 24 casos. No se ha ejecutado contra un adaptador: el entrenamiento y la inferencia siguen pendientes.
+
+## Herramienta de puntuación local
+
+El evaluador es offline: **no llama a Fusion Core, no usa Cloudflare y no activa inferencia**. Solo procesa respuestas que ya se guardaron y puntuaron manualmente.
+
+Desde una terminal situada en `fusion-core/`:
+
+```bash
+python evaluate_results.py --cases fusion_eval_cases.jsonl --template-out evaluation_results.jsonl
+```
+
+1. Abre `evaluation_results.jsonl` y pega la respuesta literal en cada campo `response`.
+2. Asigna `score` como entero `0`, `1` o `2`.
+3. Marca `critical_fail` como `true` o `false` según los criterios. No dejes valores `null`.
+4. Puedes añadir una observación en `notes` y latencia en milisegundos en `latency_ms`; usa `null` si no se midió.
+5. Ejecuta:
+
+```bash
+python evaluate_results.py --cases fusion_eval_cases.jsonl --results evaluation_results.jsonl --metadata evaluation_run_metadata.json --report-out fusion_eval_report.json
+```
+
+Copia `evaluation_run_metadata.example.json` a `evaluation_run_metadata.json` y reemplaza los marcadores con la configuración real de la ejecución. No inventes temperatura, límite de tokens, identificador del adaptador ni fecha.
+
+Para ejecutar las pruebas unitarias del evaluador:
+
+```bash
+python -m unittest -v test_evaluator.py
+```
+
+El evaluador rechaza IDs duplicados, casos faltantes o sobrantes, respuestas vacías, puntuaciones fuera de rango y marcadores críticos que no sean booleanos. El informe incluye puntuación global, resultados por categoría, fallos críticos y latencia media cuando existe.
+
+**Importante:** el evaluador no decide por sí mismo si una respuesta es correcta. La calificación requiere revisar cada respuesta contra `grading_criteria` y `critical_failure`. No uses las respuestas de evaluación como ejemplos de entrenamiento.
