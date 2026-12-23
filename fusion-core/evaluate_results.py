@@ -47,8 +47,10 @@ def write_template(cases, destination):
             "notes": "",
             "latency_ms": None
         })
+    if destination.exists():
+        raise FileExistsError(f"La plantilla ya existe y no se sobrescribirá: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with destination.open("w", encoding="utf-8", newline="\n") as handle:
+    with destination.open("x", encoding="utf-8", newline="\n") as handle:
         for row in template:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -173,8 +175,13 @@ def main():
 
         if args.template_out:
             destination = Path(args.template_out)
-            if destination.resolve() == Path(args.cases).resolve():
-                raise ValueError("La plantilla no puede sobrescribir el archivo de casos.")
+            protected = [Path(args.cases)]
+            if args.results:
+                protected.append(Path(args.results))
+            if args.metadata:
+                protected.append(Path(args.metadata))
+            if destination.resolve() in {item.resolve() for item in protected}:
+                raise ValueError("La plantilla no puede sobrescribir archivos de entrada.")
             write_template(cases, destination)
             print(f"Plantilla creada: {destination}")
             if not args.results:
@@ -186,6 +193,11 @@ def main():
         results = read_jsonl(Path(args.results), ("id", "response", "score", "critical_fail"))
         report = evaluate(cases, results, load_metadata(Path(args.metadata) if args.metadata else None))
         output = Path(args.report_out)
+        protected = [Path(args.cases), Path(args.results)]
+        if args.metadata:
+            protected.append(Path(args.metadata))
+        if output.resolve() in {item.resolve() for item in protected}:
+            raise ValueError("El informe no puede sobrescribir archivos de entrada.")
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"Informe: {output}")
