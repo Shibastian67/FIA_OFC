@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evaluate_results import evaluate, read_jsonl
+from evaluate_results import evaluate, read_jsonl, write_report
 
 
 class EvaluatorTests(unittest.TestCase):
@@ -55,6 +55,14 @@ class EvaluatorTests(unittest.TestCase):
                 {"id": "E002", "response": "Answer", "score": 1,
                  "critical_fail": False}
             ], {})
+
+    def test_report_refuses_to_overwrite_existing_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "report.json"
+            path.write_text("keep this", encoding="utf-8")
+            with self.assertRaisesRegex(FileExistsError, "ya existe"):
+                write_report({"score": 100}, path)
+            self.assertEqual(path.read_text(encoding="utf-8"), "keep this")
 
     def test_jsonl_duplicate_ids_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp_dir:
