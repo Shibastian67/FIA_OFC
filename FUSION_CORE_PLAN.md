@@ -82,3 +82,13 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Pruebas unitarias:** `test_evaluator.py` cubre cálculo de métricas, casos faltantes, puntuaciones inválidas e IDs duplicados.
 - **Metadatos:** `evaluation_run_metadata.example.json` sirve de plantilla para registrar la configuración real de cada ejecución.
 - **Pendiente:** las pruebas unitarias están escritas pero todavía no se han ejecutado en un entorno Python. El evaluador tampoco se ha ejecutado contra respuestas de Fusion Core. No hay adaptador entrenado; no se activa inferencia.
+
+
+## Revisión de compatibilidad del entrenamiento (23 de diciembre de 2026)
+
+- **Hallazgo corregido:** la plantilla base publicada de Mistral-7B-Instruct-v0.2 solo acepta roles alternos user/assistant; no admite un mensaje system independiente. El script anterior sí enviaba ese rol, lo que podía detener el preprocesamiento antes de entrenar.
+- **Corrección:** el prompt de sistema ahora se concatena al contenido del primer mensaje user, respetando el formato oficial de Mistral. El script exige que el prefijo tokenizado del prompt coincida exactamente con el inicio de la secuencia completa antes de enmascarar etiquetas.
+- **Preflight:** se añadió --preflight-only para validar dataset, chat template, etiquetas y división train/validation sin cargar los pesos ni solicitar GPU.
+- **Notebook:** ahora instala dependencias con rangos acotados, clona el repositorio, ejecuta el preflight CPU y solo después comprueba disponibilidad de GPU antes de entrenar.
+- **Verificación realizada:** se volvió a leer el script actualizado y se confirmó que no contiene un rol system separado, que incluye el modo preflight y que el notebook JSON es válido con ocho celdas y el orden preflight → comprobación CUDA → entrenamiento.
+- **Pendiente:** no se ejecutó Python, no se descargó el tokenizer en Colab, no se corrió el preflight real, no se ejecutaron pruebas unitarias y no se inició entrenamiento. La corrección está revisada estructuralmente, no probada en runtime.
