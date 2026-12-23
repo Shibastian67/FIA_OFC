@@ -92,3 +92,11 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Notebook:** ahora instala dependencias con rangos acotados, clona el repositorio, ejecuta el preflight CPU y solo después comprueba disponibilidad de GPU antes de entrenar.
 - **Verificación realizada:** se volvió a leer el script actualizado y se confirmó que no contiene un rol system separado, que incluye el modo preflight y que el notebook JSON es válido con ocho celdas y el orden preflight → comprobación CUDA → entrenamiento.
 - **Pendiente:** no se ejecutó Python, no se descargó el tokenizer en Colab, no se corrió el preflight real, no se ejecutaron pruebas unitarias y no se inició entrenamiento. La corrección está revisada estructuralmente, no probada en runtime.
+
+
+## Comprobaciones automatizadas y protección de informes (23 de diciembre de 2026)
+
+- **Evaluador:** el generador de informes ahora abre el archivo de salida en modo exclusivo y se niega a sobrescribir un informe existente.
+- **Prueba añadida:** se agregó un caso unitario que comprueba que un informe existente permanece intacto cuando se intenta generar otro en la misma ruta.
+- **CI:** se añadió `.github/workflows/fusion-core-checks.yml` para compilar sintácticamente los scripts Python, ejecutar las pruebas del evaluador y validar estructura/orden del notebook y JSONL. No instala el modelo, no usa GPU y no llama a Cloudflare.
+- **Estado de ejecución:** la consulta inicial de GitHub Actions no devolvió ejecuciones asociadas al commit del workflow. Por tanto, las pruebas siguen marcadas como no ejecutadas hasta que se observe un resultado de CI.
