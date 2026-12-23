@@ -30,8 +30,10 @@ No entrenaremos un LLM desde cero. Empezaremos con un modelo base abierto compat
 - **Completado:** `fusion-ia-server` fue actualizado y desplegado con `GET /api/health` y `POST /api/chat`. El código desplegado ya no llama a OpenRouter.
 - **Completado:** el gateway exige el secreto `FUSION_CLIENT_KEY` en el encabezado Bearer y valida mensajes antes de reenviarlos.
 - **Pendiente:** el Worker todavía no tiene configurados `FUSION_CLIENT_KEY`, `FUSION_CORE_URL` ni `FUSION_CORE_TOKEN`; por eso el estado de salud debe ser `pending` y no debe procesar chats.
-- **Completado:** el Worker tiene el binding AI de Cloudflare Workers AI y quedó desplegado para ejecutar un adaptador LoRA Mistral cuando esté configurado.
-- **Pendiente:** entrenar el adaptador propio, registrarlo en Cloudflare y configurar los secretos/variables. La ejecución sigue desactivada por defecto.
+- **Completado:** el Worker tiene el binding `AI` de Cloudflare Workers AI y quedó desplegado para ejecutar el adaptador LoRA Mistral cuando esté configurado.
+- **Completado:** `FUSION_AI_ENABLED` está establecido explícitamente en `false`; el Worker no ejecutará inferencias.
+- **Verificado:** Cloudflare no muestra secretos configurados para este Worker y la cuenta no tiene fine-tunes LoRA registrados todavía.
+- **Pendiente:** entrenar el adaptador propio, registrarlo en Cloudflare y configurar `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`. La ejecución seguirá desactivada hasta revisar el límite de uso gratuito.
 
 El endpoint de la app es `POST /api/chat` con `{ messages, max_tokens, temperature }`. El Worker usa `env.AI.run` con el modelo compatible `@cf/mistral/mistral-7b-instruct-v0.2-lora` y el identificador `FUSION_LORA_ID`. Requiere `FUSION_CLIENT_KEY` y `FUSION_AI_ENABLED=true`; por seguridad, ambos permanecen sin configurar hasta tener el adaptador y revisar el uso gratuito.
 
