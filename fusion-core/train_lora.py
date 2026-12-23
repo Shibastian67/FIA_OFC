@@ -65,19 +65,14 @@ def main():
     parser.add_argument("--data", default="fusion_seed.jsonl")
     parser.add_argument("--output", default="fusion-lora-output")
     parser.add_argument("--epochs", type=float, default=2.0)
+    parser.add_argument(
+        "--preflight-only", action="store_true",
+        help="Valida dataset, plantilla del tokenizer y división sin cargar el modelo ni entrenar."
+    )
     args = parser.parse_args()
 
     if args.epochs <= 0 or args.epochs > 5:
         raise ValueError("Usa entre 0 y 5 épocas; evita entrenamientos largos sin evaluación.")
-    if not torch.cuda.is_available():
-        raise RuntimeError(
-            "No se detectó GPU CUDA. Entrenamiento detenido para evitar una ejecución CPU "
-            "extremadamente lenta. No cambies a hardware de pago."
-        )
-
-    compute_dtype = (
-        torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    )
     rows = load_rows(args.data)
     print(f"Ejemplos únicos validados: {len(rows)}")
 
@@ -87,31 +82,28 @@ def main():
     tokenizer.padding_side = "right"
 
     def encode(row):
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": row["instruction"]},
-            {"role": "assistant", "content": row["response"]},
+        # Mistral v0.2 usa una plantilla que solo admite roles user/assistant.
+        # El prompt de sistema se integra al primer mensaje user, como exige su formato.
+        user_content = SYSTEM_PROMPT + "\\n\\n" + row["instruction"]
+        prompt_messages = [{"role": "user", "content": user_content}]
+        full_messages = prompt_messages + [
+            {"role": "assistant", "content": row["response"]}
         ]
         prefix_ids = tokenizer.apply_chat_template(
-            messages[:-1], tokenize=True, add_generation_prompt=True
+            prompt_messages, tokenize=True, add_generation_prompt=True
         )
         full_ids = tokenizer.apply_chat_template(
-            messages, tokenize=True, add_generation_prompt=False
+            full_messages, tokenize=True, add_generation_prompt=False
         )
 
-        # Detecta diferencias en la frontera de tokenización y enmascara solo
-        # el prefijo realmente compartido. Nunca entrena sobre el prompt del usuario.
-        shared_prefix = 0
-        for left, right in zip(prefix_ids, full_ids):
-            if left != right:
-                break
-            shared_prefix += 1
-
-        if shared_prefix < max(1, len(prefix_ids) - 2):
+        # La plantilla debe conservar exactamente el prompt antes de la respuesta.
+        # Si no coincide, se detiene para evitar etiquetas de entrenamiento incorrectas.
+        if full_ids[:len(prefix_ids)] != prefix_ids:
             raise ValueError(
-                "La plantilla de chat produjo un prefijo no alineado; "
+                "El prefijo del prompt no coincide con la secuencia completa; "
                 "se detiene para no entrenar etiquetas incorrectas."
             )
+        shared_prefix = len(prefix_ids)
 
         input_ids = full_ids[:MAX_LENGTH]
         if len(input_ids) <= shared_prefix:
@@ -143,6 +135,20 @@ def main():
     print(
         f"Entrenamiento: {len(split['train'])} | "
         f"Validación reservada: {len(split['test'])}"
+    )
+    print("Preflight correcto: dataset, plantilla Mistral y etiquetas validados.")
+
+    if args.preflight_only:
+        print("Modo preflight: no se cargó el modelo, no se usó GPU y no comenzó el entrenamiento.")
+        return
+
+    if not torch.cuda.is_available():
+        raise RuntimeError(
+            "No se detectó GPU CUDA. Entrenamiento detenido para evitar una ejecución CPU "
+            "extremadamente lenta. No cambies a hardware de pago."
+        )
+    compute_dtype = (
+        torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     )
 
     quantization = BitsAndBytesConfig(
