@@ -84,7 +84,7 @@ def main():
     def encode(row):
         # Mistral v0.2 usa una plantilla que solo admite roles user/assistant.
         # El prompt de sistema se integra al primer mensaje user, como exige su formato.
-        user_content = SYSTEM_PROMPT + "\\n\\n" + row["instruction"]
+        user_content = SYSTEM_PROMPT + "\n\n" + row["instruction"]
         prompt_messages = [{"role": "user", "content": user_content}]
         full_messages = prompt_messages + [
             {"role": "assistant", "content": row["response"]}
