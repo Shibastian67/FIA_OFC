@@ -1,0 +1,9 @@
+{
+  "run_id": "fusion-core-eval-YYYY-MM-DD",
+  "model_base": "mistralai/Mistral-7B-Instruct-v0.2",
+  "adapter_id": "REEMPLAZAR_CON_ID_REAL",
+  "temperature": null,
+  "max_tokens": null,
+  "date_utc": "YYYY-MM-DD",
+  "notes": "Registrar configuración real; no inventar valores."
+}
