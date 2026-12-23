@@ -1,6 +1,5 @@
 import argparse
 import json
-import os
 from pathlib import Path
 
 import torch
@@ -16,43 +15,72 @@ from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 
 BASE_MODEL = "mistralai/Mistral-7B-Instruct-v0.2"
 SYSTEM_PROMPT = (
-    "Eres Fusion Core, el motor de una IA personal. Responde principalmente en español, "
-    "con claridad, precisión y honestidad. No inventes hechos ni afirmes que hiciste acciones "
-    "que no realizaste. Explica las limitaciones cuando sean relevantes."
+    "Eres Fusion Core, un asistente de IA. Responde principalmente en español, "
+    "con claridad, precisión y honestidad. No inventes hechos ni afirmes que hiciste "
+    "acciones que no realizaste. Distingue hechos, inferencias y opiniones. "
+    "Explica las limitaciones cuando sean relevantes."
 )
 MAX_LENGTH = 1024
+MIN_EXAMPLES = 50
+RANDOM_SEED = 42
 
 
 def load_rows(path):
     rows = []
+    seen = set()
     with open(path, "r", encoding="utf-8") as file:
         for line_number, line in enumerate(file, 1):
             if not line.strip():
                 continue
-            row = json.loads(line)
-            if not isinstance(row.get("instruction"), str) or not isinstance(row.get("response"), str):
-                raise ValueError(f"Línea {line_number}: se requieren instruction y response.")
-            rows.append(row)
-    if len(rows) < 10:
-        raise ValueError("Usa al menos 10 ejemplos revisados; para un ajuste útil conviene reunir muchos más.")
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Línea {line_number}: JSON inválido: {exc}") from exc
+
+            instruction = row.get("instruction")
+            response = row.get("response")
+            if not isinstance(instruction, str) or not instruction.strip():
+                raise ValueError(f"Línea {line_number}: instruction debe ser texto no vacío.")
+            if not isinstance(response, str) or not response.strip():
+                raise ValueError(f"Línea {line_number}: response debe ser texto no vacío.")
+
+            key = instruction.strip().casefold()
+            if key in seen:
+                raise ValueError(f"Línea {line_number}: instrucción duplicada: {instruction[:80]}")
+            seen.add(key)
+            rows.append({"instruction": instruction.strip(), "response": response.strip()})
+
+    if len(rows) < MIN_EXAMPLES:
+        raise ValueError(
+            f"Hay {len(rows)} ejemplos únicos; se requieren al menos {MIN_EXAMPLES}. "
+            "No entrenes con un conjunto diminuto."
+        )
     return rows
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Entrena el adaptador LoRA de Fusion Core para Cloudflare Workers AI.")
+    parser = argparse.ArgumentParser(
+        description="Entrena y valida el adaptador LoRA de Fusion Core."
+    )
     parser.add_argument("--data", default="fusion_seed.jsonl")
     parser.add_argument("--output", default="fusion-lora-output")
     parser.add_argument("--epochs", type=float, default=2.0)
     args = parser.parse_args()
 
+    if args.epochs <= 0 or args.epochs > 5:
+        raise ValueError("Usa entre 0 y 5 épocas; evita entrenamientos largos sin evaluación.")
     if not torch.cuda.is_available():
-        raise RuntimeError("No se detectó GPU CUDA. El entrenamiento se detuvo para evitar una ejecución CPU extremadamente lenta.")
-    if not torch.cuda.is_bf16_supported():
-        compute_dtype = torch.float16
-    else:
-        compute_dtype = torch.bfloat16
+        raise RuntimeError(
+            "No se detectó GPU CUDA. Entrenamiento detenido para evitar una ejecución CPU "
+            "extremadamente lenta. No cambies a hardware de pago."
+        )
 
+    compute_dtype = (
+        torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    )
     rows = load_rows(args.data)
+    print(f"Ejemplos únicos validados: {len(rows)}")
+
     tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -64,20 +92,58 @@ def main():
             {"role": "user", "content": row["instruction"]},
             {"role": "assistant", "content": row["response"]},
         ]
-        prefix = tokenizer.apply_chat_template(
-            messages[:-1], tokenize=False, add_generation_prompt=True
+        prefix_ids = tokenizer.apply_chat_template(
+            messages[:-1], tokenize=True, add_generation_prompt=True
         )
-        full = tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=False
+        full_ids = tokenizer.apply_chat_template(
+            messages, tokenize=True, add_generation_prompt=False
         )
-        encoded = tokenizer(full, truncation=True, max_length=MAX_LENGTH)
-        prefix_ids = tokenizer(prefix, truncation=True, max_length=MAX_LENGTH)["input_ids"]
-        labels = list(encoded["input_ids"])
-        labels[:min(len(prefix_ids), len(labels))] = [-100] * min(len(prefix_ids), len(labels))
-        encoded["labels"] = labels
-        return encoded
 
-    dataset = Dataset.from_list(rows).map(encode, remove_columns=list(rows[0].keys()))
+        # Detecta diferencias en la frontera de tokenización y enmascara solo
+        # el prefijo realmente compartido. Nunca entrena sobre el prompt del usuario.
+        shared_prefix = 0
+        for left, right in zip(prefix_ids, full_ids):
+            if left != right:
+                break
+            shared_prefix += 1
+
+        if shared_prefix < max(1, len(prefix_ids) - 2):
+            raise ValueError(
+                "La plantilla de chat produjo un prefijo no alineado; "
+                "se detiene para no entrenar etiquetas incorrectas."
+            )
+
+        input_ids = full_ids[:MAX_LENGTH]
+        if len(input_ids) <= shared_prefix:
+            raise ValueError(
+                f"Ejemplo demasiado largo: no queda respuesta entrenable para "
+                f"{row['instruction'][:80]!r}."
+            )
+
+        labels = list(input_ids)
+        labels[:shared_prefix] = [-100] * shared_prefix
+        return {
+            "input_ids": input_ids,
+            "attention_mask": [1] * len(input_ids),
+            "labels": labels,
+        }
+
+    raw_dataset = Dataset.from_list(rows)
+    dataset = raw_dataset.map(encode, remove_columns=raw_dataset.column_names)
+
+    validation_size = max(5, round(len(dataset) * 0.10))
+    if len(dataset) - validation_size < 20:
+        raise ValueError("No hay suficientes ejemplos para separar entrenamiento y validación.")
+
+    split = dataset.train_test_split(
+        test_size=validation_size,
+        seed=RANDOM_SEED,
+        shuffle=True,
+    )
+    print(
+        f"Entrenamiento: {len(split['train'])} | "
+        f"Validación reservada: {len(split['test'])}"
+    )
 
     quantization = BitsAndBytesConfig(
         load_in_4bit=True,
@@ -93,6 +159,7 @@ def main():
     )
     model.config.use_cache = False
     model = prepare_model_for_kbit_training(model)
+
     config = LoraConfig(
         r=8,
         lora_alpha=16,
@@ -106,12 +173,18 @@ def main():
 
     def collate(features):
         batch = tokenizer.pad(
-            [{"input_ids": x["input_ids"], "attention_mask": x["attention_mask"]} for x in features],
+            [
+                {"input_ids": item["input_ids"], "attention_mask": item["attention_mask"]}
+                for item in features
+            ],
             padding=True,
             return_tensors="pt",
         )
         max_len = batch["input_ids"].shape[1]
-        labels = [x["labels"] + [-100] * (max_len - len(x["labels"])) for x in features]
+        labels = [
+            item["labels"] + [-100] * (max_len - len(item["labels"]))
+            for item in features
+        ]
         batch["labels"] = torch.tensor(labels, dtype=torch.long)
         return batch
 
@@ -119,40 +192,62 @@ def main():
         output_dir=args.output,
         num_train_epochs=args.epochs,
         per_device_train_batch_size=1,
+        per_device_eval_batch_size=1,
         gradient_accumulation_steps=8,
         learning_rate=1e-4,
-        logging_steps=2,
+        warmup_ratio=0.03,
+        lr_scheduler_type="cosine",
+        weight_decay=0.01,
+        max_grad_norm=0.3,
+        logging_steps=5,
+        eval_strategy="epoch",
         save_strategy="epoch",
+        save_total_limit=2,
+        load_best_model_at_end=True,
+        metric_for_best_model="eval_loss",
+        greater_is_better=False,
         report_to="none",
         fp16=compute_dtype == torch.float16,
         bf16=compute_dtype == torch.bfloat16,
         gradient_checkpointing=True,
         optim="paged_adamw_8bit",
         remove_unused_columns=False,
+        seed=RANDOM_SEED,
+        data_seed=RANDOM_SEED,
     )
+
     trainer = Trainer(
         model=model,
         args=training_args,
-        train_dataset=dataset,
+        train_dataset=split["train"],
+        eval_dataset=split["test"],
         data_collator=collate,
     )
-    trainer.train()
+    train_result = trainer.train()
+    eval_result = trainer.evaluate()
+    print("Métricas finales:", json.dumps(eval_result, ensure_ascii=False, default=str))
+
     Path(args.output).mkdir(parents=True, exist_ok=True)
-    model.save_pretrained(args.output, safe_serialization=True)
+    trainer.model.save_pretrained(args.output, safe_serialization=True)
     tokenizer.save_pretrained(args.output)
 
     config_path = Path(args.output) / "adapter_config.json"
     config_data = json.loads(config_path.read_text(encoding="utf-8"))
     config_data["model_type"] = "mistral"
-    config_path.write_text(json.dumps(config_data, indent=2), encoding="utf-8")
+    config_path.write_text(
+        json.dumps(config_data, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     weights = Path(args.output) / "adapter_model.safetensors"
     if not weights.exists():
         raise FileNotFoundError("No se generó adapter_model.safetensors.")
-    if weights.stat().st_size >= 300 * 1024 * 1024:
+    size_bytes = weights.stat().st_size
+    if size_bytes >= 300 * 1024 * 1024:
         raise RuntimeError("El adaptador supera el límite de 300 MB de Cloudflare Workers AI.")
+
     print(f"Adaptador listo: {args.output}")
-    print(f"Tamaño: {weights.stat().st_size / (1024 * 1024):.1f} MB")
+    print(f"Tamaño: {size_bytes / (1024 * 1024):.1f} MB")
+    print("La pérdida de validación es una señal, no una garantía de calidad conversacional.")
     print("No se ha subido ni activado automáticamente en Cloudflare.")
 
 
