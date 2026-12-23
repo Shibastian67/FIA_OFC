@@ -25,8 +25,14 @@ No entrenaremos un LLM desde cero. Empezaremos con un modelo base abierto compat
 - No habilitar facturación ni servicios de pago sin aprobación explícita y supervisión de un adulto responsable.
 - No iniciar entrenamiento en GPU de pago. Primero se verificará una ruta gratuita y sus límites.
 
-## Estado actual
-El frontend existente usa un selector de modelos externos y envía `model`, `effort` y mensajes al Worker. La migración deberá reemplazar ese contrato por `POST /api/chat` de Fusion Core. El Worker desplegado no se considera migrado hasta revisar y probar su código real.
+## Estado actual (23 de diciembre de 2026)
+- **Completado:** la interfaz `index.html` ya muestra únicamente Fusion Core; eliminó el selector de modelos externos, el selector de esfuerzo y las referencias a proveedores externos. El historial local conserva su clave de almacenamiento anterior.
+- **Completado:** `fusion-ia-server` fue actualizado y desplegado con `GET /api/health` y `POST /api/chat`. El código desplegado ya no llama a OpenRouter.
+- **Completado:** el gateway exige el secreto `FUSION_CLIENT_KEY` en el encabezado Bearer y valida mensajes antes de reenviarlos.
+- **Pendiente:** el Worker todavía no tiene configurados `FUSION_CLIENT_KEY`, `FUSION_CORE_URL` ni `FUSION_CORE_TOKEN`; por eso el estado de salud debe ser `pending` y no debe procesar chats.
+- **Pendiente:** alojar el servicio FastAPI de `fusion-core/server.py`, cargar un modelo base y posteriormente entrenar/evaluar un adaptador LoRA propio.
+
+El endpoint de la app es `POST /api/chat` con `{ messages, max_tokens, temperature }`. El Worker reenvía a `FUSION_CORE_URL/v1/chat/completions` y usa `FUSION_CORE_TOKEN` como Bearer, que debe coincidir con el valor `FUSION_API_TOKEN` configurado en el servidor FastAPI.
 
 ## Hitos
 1. Confirmar acceso de escritura a GitHub.
