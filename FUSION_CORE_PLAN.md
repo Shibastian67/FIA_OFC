@@ -72,3 +72,13 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Notebook:** `colab_train.ipynb` comprueba el dataset antes de entrenar. Sigue deteniéndose si no hay GPU CUDA; no se debe cambiar a hardware de pago.
 - **Pendiente:** todavía no se ha ejecutado el entrenamiento, no se ha medido pérdida de validación y no se ha generado un adaptador. La revisión realizada fue estructural, no una prueba real de GPU.
 - **Criterio antes de activar:** evaluar conversaciones nuevas fuera del dataset, revisar precisión y seguridad, y confirmar que el adaptador cumple el formato y tamaño de Cloudflare.
+
+## Evaluación independiente y herramienta local (23 de diciembre de 2026)
+
+- **Casos:** `fusion_eval_cases.jsonl` contiene 24 preguntas independientes del dataset de entrenamiento, con criterios de calificación y fallos críticos.
+- **Guía:** `EVALUATION_GUIDE.md` define calificación humana de 0 a 2, métricas y separación obligatoria del entrenamiento.
+- **Evaluador:** `evaluate_results.py` genera plantillas y calcula puntuación global, desglose por categoría, fallos críticos y latencia a partir de resultados ya guardados. No llama a un modelo ni a Cloudflare.
+- **Protección de datos:** el evaluador rechaza IDs duplicados, incompletos o desconocidos, puntuaciones inválidas y evita sobrescribir archivos de entrada o plantillas existentes.
+- **Pruebas unitarias:** `test_evaluator.py` cubre cálculo de métricas, casos faltantes, puntuaciones inválidas e IDs duplicados.
+- **Metadatos:** `evaluation_run_metadata.example.json` sirve de plantilla para registrar la configuración real de cada ejecución.
+- **Pendiente:** las pruebas unitarias están escritas pero todavía no se han ejecutado en un entorno Python. El evaluador tampoco se ha ejecutado contra respuestas de Fusion Core. No hay adaptador entrenado; no se activa inferencia.
