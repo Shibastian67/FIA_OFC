@@ -14,7 +14,7 @@ El Worker ya tiene el binding AI y la variable `FUSION_AI_ENABLED=false`. No se 
 ## Entrenar el adaptador
 1. Abre [el cuaderno de entrenamiento en Google Colab](https://colab.research.google.com/github/Shibastian67/FIA_OFC/blob/main/fusion-core/colab_train.ipynb).
 2. Usa solo la GPU gratuita si está disponible. Si Colab no ofrece GPU gratuita, detén el proceso; no cambies a hardware de pago.
-3. Revisa y amplía `fusion_seed.jsonl`. Los ejemplos iniciales solo enseñan estilo y conducta; no bastan para crear una IA de alta capacidad.
+3. El dataset actual `fusion_seed.jsonl` contiene 82 ejemplos originales en español. El cuaderno comprueba duplicados y campos vacíos; el script reserva ejemplos para validación. Sigue siendo un prototipo de comportamiento, no basta para crear una IA de alta capacidad ni para adquirir conocimiento amplio.
 4. Ejecuta el cuaderno. Produce `adapter_config.json` y `adapter_model.safetensors`.
 5. Conserva el ZIP privado. No subas los pesos a GitHub ni compartas tokens.
 
@@ -28,3 +28,7 @@ Cloudflare documenta LoRA inference como beta abierta sin coste durante la beta.
 - `FUSION_LORA_ID`: nombre o ID del fine-tune que Cloudflare devuelve al registrarlo.
 - `FUSION_AI_ENABLED`: variable de activación manual; mantener `false` hasta verificar el adaptador y el límite de uso.
 - La app nunca debe contener el secreto de Cloudflare ni el ID de acceso administrativo.
+
+
+## Calidad y evaluación del dataset
+El conjunto actual contiene 82 pares de instrucción/respuesta escritos para este proyecto. El entrenamiento separa aproximadamente un 10% como validación, fija semillas reproducibles y conserva el checkpoint con menor pérdida de validación. Esta métrica solo mide ajuste al conjunto reservado: antes de activar el modelo habrá que probar conversaciones nuevas, casos límite, precisión, seguridad y consistencia. No se debe interpretar una pérdida baja como prueba de inteligencia general.
