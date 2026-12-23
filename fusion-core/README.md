@@ -3,6 +3,8 @@
 Fusion Core se ejecuta a través de **Cloudflare Workers AI**. El proyecto no entrena un LLM desde cero: crea un adaptador LoRA propio sobre una base compatible, y Cloudflare ejecuta la inferencia.
 
 ## Estado actual
+El Worker ya tiene el binding AI y la variable `FUSION_AI_ENABLED=false`. No se ha enviado ninguna inferencia ni se ha registrado un adaptador. El archivo `server.py` es un prototipo independiente y no forma parte de la ruta activa de Cloudflare.
+
 - La interfaz Android/PWA muestra únicamente Fusion Core.
 - El Worker `fusion-ia-server` tiene el binding `AI` de Workers AI.
 - El Worker utiliza `@cf/mistral/mistral-7b-instruct-v0.2-lora` como base compatible.
@@ -10,7 +12,7 @@ Fusion Core se ejecuta a través de **Cloudflare Workers AI**. El proyecto no en
 - La cuenta todavía no tiene ningún fine-tune LoRA registrado. No hay un adaptador entrenado ni inferencia activa.
 
 ## Entrenar el adaptador
-1. Abre `colab_train.ipynb` en Google Colab.
+1. Abre [el cuaderno de entrenamiento en Google Colab](https://colab.research.google.com/github/Shibastian67/FIA_OFC/blob/main/fusion-core/colab_train.ipynb).
 2. Usa solo la GPU gratuita si está disponible. Si Colab no ofrece GPU gratuita, detén el proceso; no cambies a hardware de pago.
 3. Revisa y amplía `fusion_seed.jsonl`. Los ejemplos iniciales solo enseñan estilo y conducta; no bastan para crear una IA de alta capacidad.
 4. Ejecuta el cuaderno. Produce `adapter_config.json` y `adapter_model.safetensors`.
