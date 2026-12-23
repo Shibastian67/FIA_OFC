@@ -55,6 +55,15 @@ def write_template(cases, destination):
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def write_report(report, destination):
+    if destination.exists():
+        raise FileExistsError(f"El informe ya existe y no se sobrescribirá: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("x", encoding="utf-8", newline="\n") as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+
+
 def load_metadata(path):
     if path is None:
         return {}
@@ -198,8 +207,7 @@ def main():
             protected.append(Path(args.metadata))
         if output.resolve() in {item.resolve() for item in protected}:
             raise ValueError("El informe no puede sobrescribir archivos de entrada.")
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_report(report, output)
         print(f"Informe: {output}")
         print(
             f"Puntuación: {report['score']['points']}/{report['score']['max_points']} "
