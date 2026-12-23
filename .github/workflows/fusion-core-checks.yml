@@ -1,0 +1,72 @@
+name: Fusion Core checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fusion-core/**"
+      - "FUSION_CORE_PLAN.md"
+      - ".github/workflows/fusion-core-checks.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "fusion-core/**"
+      - "FUSION_CORE_PLAN.md"
+      - ".github/workflows/fusion-core-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile Python files
+        working-directory: fusion-core
+        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py
+
+      - name: Run evaluator unit tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_evaluator.py
+
+      - name: Validate notebook and JSONL datasets
+        working-directory: fusion-core
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          notebook = json.loads(Path("colab_train.ipynb").read_text(encoding="utf-8"))
+          assert notebook["nbformat"] == 4
+          sources = ["".join(cell.get("source", [])) for cell in notebook["cells"]]
+          preflight = next(i for i, source in enumerate(sources) if "--preflight-only" in source)
+          cuda_check = next(i for i, source in enumerate(sources) if "CUDA disponible" in source)
+          training = next(i for i, source in enumerate(sources) if "--epochs 2" in source)
+          assert preflight < cuda_check < training, "El notebook debe ejecutar preflight antes de GPU y entrenamiento."
+
+          for filename, required in [
+              ("fusion_seed.jsonl", ("instruction", "response")),
+              ("fusion_eval_cases.jsonl", ("id", "category", "prompt", "grading_criteria", "critical_failure")),
+          ]:
+              rows = [json.loads(line) for line in Path(filename).read_text(encoding="utf-8").splitlines() if line.strip()]
+              assert rows, f"{filename} está vacío"
+              for row in rows:
+                  assert isinstance(row, dict) and all(row.get(key) for key in required), f"Fila inválida en {filename}"
+              if filename == "fusion_seed.jsonl":
+                  keys = [row["instruction"].strip().casefold() for row in rows]
+                  assert len(keys) == len(set(keys)), "Hay instrucciones duplicadas en el dataset"
+                  assert len(rows) >= 50, "Dataset por debajo del mínimo de entrenamiento"
+              else:
+                  ids = [row["id"] for row in rows]
+                  assert len(ids) == len(set(ids)), "Hay IDs duplicados en evaluación"
+
+          print("Notebook, dataset y casos de evaluación válidos.")
+          PY
