@@ -1,6 +1,6 @@
 # Fusion Core — plan de arquitectura
 
-Estado: diseño inicial. No es un modelo entrenado ni un servicio desplegado.
+Estado: gateway desplegado y protegido; modelo LoRA aún no entrenado ni registrado. La inferencia permanece desactivada.
 
 ## Objetivo
 Fusion IA será un asistente personal, privado y pensado para usarse desde Android. La aplicación móvil será el cliente; el modelo y las herramientas se ejecutarán detrás de un servidor seguro. OpenRouter no será el cerebro principal.
