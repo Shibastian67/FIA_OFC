@@ -1,39 +1,28 @@
-# Fusion Core — motor de IA personal
+# Fusion Core — adaptador personal LoRA
 
-Estado: **andamiaje de desarrollo; todavía no es un modelo entrenado ni un servidor desplegado**.
+Fusion Core se ejecuta a través de **Cloudflare Workers AI**. El proyecto no entrena un LLM desde cero: crea un adaptador LoRA propio sobre una base compatible, y Cloudflare ejecuta la inferencia.
 
-Fusion Core separa el modelo de la interfaz Android y del Cloudflare Worker.
+## Estado actual
+- La interfaz Android/PWA muestra únicamente Fusion Core.
+- El Worker `fusion-ia-server` tiene el binding `AI` de Workers AI.
+- El Worker utiliza `@cf/mistral/mistral-7b-instruct-v0.2-lora` como base compatible.
+- La ejecución está **desactivada por defecto**. Requiere `FUSION_AI_ENABLED=true`, `FUSION_LORA_ID` y el secreto `FUSION_CLIENT_KEY`.
+- La cuenta todavía no tiene ningún fine-tune LoRA registrado. No hay un adaptador entrenado ni inferencia activa.
 
-## Arquitectura
-- La PWA de GitHub Pages es el cliente Android.
-- `fusion-ia-server` será el gateway: autenticación, límites y proxy hacia Fusion Core.
-- Este servicio FastAPI ejecutará un modelo base abierto con un adaptador LoRA propio cuando esté entrenado.
-- Los pesos del modelo y del adaptador se guardan en el servidor de inferencia, nunca en GitHub ni en el teléfono.
+## Entrenar el adaptador
+1. Abre `colab_train.ipynb` en Google Colab.
+2. Usa solo la GPU gratuita si está disponible. Si Colab no ofrece GPU gratuita, detén el proceso; no cambies a hardware de pago.
+3. Revisa y amplía `fusion_seed.jsonl`. Los ejemplos iniciales solo enseñan estilo y conducta; no bastan para crear una IA de alta capacidad.
+4. Ejecuta el cuaderno. Produce `adapter_config.json` y `adapter_model.safetensors`.
+5. Conserva el ZIP privado. No subas los pesos a GitHub ni compartas tokens.
 
-## Desarrollo local / servidor
-1. Crear un entorno Python 3.11 o 3.12.
-2. Instalar `pip install -r requirements.txt`.
-3. Definir `FUSION_API_TOKEN` con un secreto aleatorio largo.
-4. Definir `FUSION_BASE_MODEL` si se desea cambiar el modelo base.
-5. Ejecutar `uvicorn server:app --host 0.0.0.0 --port 8000`.
+## Compatibilidad de Cloudflare
+El adaptador se entrena para `mistralai/Mistral-7B-Instruct-v0.2` con LoRA rank 8 y módulos `q_proj`, `k_proj`, `v_proj`, `o_proj`. Cloudflare requiere los nombres exactos `adapter_config.json` y `adapter_model.safetensors`, un adaptador menor de 300 MB y `model_type: mistral`.
 
-El primer arranque puede descargar el modelo base abierto `Qwen/Qwen2.5-0.5B-Instruct` desde Hugging Face y requiere Internet y memoria suficiente. Este modelo es solo el punto de partida, no un modelo creado por Fusion IA. Para inferencia fluida se recomienda una GPU compatible; CPU puede ser muy lenta.
-
-## Entrenamiento LoRA
-El script `train_lora.py` prepara un adaptador con PEFT. No se ejecuta automáticamente ni inicia servicios de pago. Requiere un conjunto de datos revisado en JSONL con campos `instruction` y `response`.
-
-```bash
-python train_lora.py --data data/train.jsonl --output adapters/fusion-lora
-```
-
-Después de entrenar y evaluar el adaptador, establecer `FUSION_ADAPTER_PATH=adapters/fusion-lora` en el servidor.
+Cloudflare documenta LoRA inference como beta abierta sin coste durante la beta. La inferencia de Workers AI tiene una asignación gratuita de 10.000 Neurons por día. En una cuenta Workers Free, el exceso se bloquea; en una cuenta de pago, el uso que supere la asignación puede facturarse. No habilites el plan Paid ni compres créditos.
 
 ## Seguridad
-- No guardar tokens, contraseñas ni claves en este repositorio.
-- El servicio exige Bearer token mediante `FUSION_API_TOKEN`. En Cloudflare, el secreto `FUSION_CORE_TOKEN` debe tener exactamente el mismo valor; el gateway lo reenvía al servicio FastAPI. El gateway también exige `FUSION_CLIENT_KEY`, una clave distinta que la aplicación introduce en el campo de acceso privado.
-- Mantener el puerto privado y permitir tráfico público solo a través del gateway autenticado.
-- No se incluye búsqueda web todavía; se añadirá como herramienta limitada y con protección contra destinos internos.
-- No se habilita facturación ni se despliega infraestructura de pago desde este repositorio.
-
-## Estado real
-Este commit solo prepara el código. No afirma que exista entrenamiento, GPU, hosting o un modelo personalizado operativo.
+- `FUSION_CLIENT_KEY`: secreto privado del gateway, distinto del identificador LoRA.
+- `FUSION_LORA_ID`: nombre o ID del fine-tune que Cloudflare devuelve al registrarlo.
+- `FUSION_AI_ENABLED`: variable de activación manual; mantener `false` hasta verificar el adaptador y el límite de uso.
+- La app nunca debe contener el secreto de Cloudflare ni el ID de acceso administrativo.
