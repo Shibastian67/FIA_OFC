@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { webcrypto } from "node:crypto";
+
+if (!globalThis.crypto) {
+  Object.defineProperty(globalThis, "crypto", {
+    value: webcrypto,
+    configurable: true,
+  });
+}
+
+const source = await readFile(new URL("./worker.js", import.meta.url), "utf8");
+const moduleUrl = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
+const { default: worker } = await import(moduleUrl);
+
+const ORIGIN = "https://shibastian67.github.io";
+const URL = "https://fusion-ia-server.example.workers.dev";
+const baseEnv = {
+  FUSION_AI_ENABLED: "false",
+  AI: { run: async () => { throw new Error("AI.run no debe ejecutarse en esta prueba."); } },
+};
+
+function makeRequest(path, { method = "GET", body, headers = {} } = {}) {
+  const requestHeaders = new Headers({ Origin: ORIGIN, ...headers });
+  if (body !== undefined && !requestHeaders.has("Content-Type")) {
+    requestHeaders.set("Content-Type", "application/json");
+  }
+  return new Request(URL + path, {
+    method,
+    headers: requestHeaders,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+test("health permanece pending cuando la activación está apagada", async () => {
+  const response = await worker.fetch(makeRequest("/api/health"), baseEnv);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.status, "pending");
+  assert.equal(payload.engine, "Fusion Core");
+});
+
+test("rechaza orígenes no autorizados", async () => {
+  const request = new Request(URL + "/api/health", {
+    headers: { Origin: "https://example.invalid" },
+  });
+  const response = await worker.fetch(request, baseEnv);
+  assert.equal(response.status, 403);
+});
+
+test("no ejecuta inferencia mientras el Worker está desactivado", async () => {
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "user", content: "Hola" }] },
+    }),
+    baseEnv,
+  );
+  assert.equal(response.status, 503);
+});
+
+test("exige la clave privada antes de llamar a Workers AI", async () => {
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "expected-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: { run: async () => { throw new Error("No debe invocarse."); } },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer wrong-key" },
+      body: { messages: [{ role: "user", content: "Hola" }] },
+    }),
+    env,
+  );
+  assert.equal(response.status, 401);
+});
+
+test("adapta el prompt a roles user/assistant y conserva el formato de entrenamiento", async () => {
+  let calledModel;
+  let calledOptions;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async (model, options) => {
+        calledModel = model;
+        calledOptions = options;
+        return { response: "Respuesta controlada para la prueba." };
+      },
+    },
+  };
+
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: {
+        effort: "high",
+        messages: [
+          { role: "assistant", content: "Turno anterior que no debe abrir el prompt." },
+          { role: "user", content: "Explica una tabla en Luau." },
+          { role: "assistant", content: "Una tabla agrupa valores." },
+          { role: "user", content: "Dame un ejemplo breve." },
+        ],
+      },
+    }),
+    env,
+  );
+
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.choices[0].message.content, "Respuesta controlada para la prueba.");
+  assert.equal(calledModel, "@cf/mistral/mistral-7b-instruct-v0.2-lora");
+  assert.equal(calledOptions.lora, "test-finetune");
+  assert.equal(calledOptions.max_tokens, 256);
+  assert.equal(calledOptions.messages[0].role, "user");
+  assert.ok(calledOptions.messages[0].content.startsWith("Eres Fusion Core"));
+  assert.ok(calledOptions.messages[0].content.includes("Dedica más capacidad"));
+  assert.ok(calledOptions.messages[0].content.includes("Explica una tabla en Luau."));
+  assert.ok(calledOptions.messages.every(item => ["user", "assistant"].includes(item.role)));
+  assert.ok(!calledOptions.messages.some(item => item.role === "system"));
+});
+
+test("rechaza conversaciones sin mensajes del usuario", async () => {
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: { run: async () => { throw new Error("No debe invocarse."); } },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "assistant", content: "Solo historial." }] },
+    }),
+    env,
+  );
+  assert.equal(response.status, 400);
+});
