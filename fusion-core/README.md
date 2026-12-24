@@ -48,12 +48,12 @@ Las preguntas de evaluación están separadas del entrenamiento:
 - `test_evaluator.py`: pruebas unitarias del evaluador.
 - `evaluation_run_metadata.example.json`: ejemplo de metadatos para registrar cada ejecución.
 
-El evaluador aún no se ha ejecutado en Python y no hay adaptador entrenado para evaluar. Consulta la guía antes de usarlo. Nunca mezcles los casos ni las respuestas de evaluación con `fusion_seed.jsonl`.
+Las pruebas unitarias del evaluador ya se ejecutaron y pasaron en GitHub Actions (run #18). El evaluador todavía no se ha utilizado para puntuar respuestas de un adaptador real porque aún no hay adaptador entrenado. Consulta la guía antes de usarlo. Nunca mezcles los casos ni las respuestas de evaluación con `fusion_seed.jsonl`.
 
 
 ## Automatización de comprobaciones
 
-El workflow `.github/workflows/fusion-core-checks.yml` ejecuta en GitHub Actions la compilación sintáctica de los scripts Python, las pruebas unitarias del evaluador y validaciones estructurales del notebook y los JSONL. No instala ni carga Mistral, no requiere GPU y no ejecuta inferencia. La protección de informes también impide sobrescribir un archivo de salida existente. La existencia del workflow no equivale a una ejecución exitosa: consulta el estado de Actions antes de considerar las pruebas aprobadas.
+El workflow `.github/workflows/fusion-core-checks.yml` ejecuta en GitHub Actions la compilación sintáctica de los scripts Python, las pruebas unitarias del evaluador y validaciones estructurales del notebook y los JSONL. No instala ni carga Mistral, no requiere GPU y no ejecuta inferencia. La protección de informes también impide sobrescribir un archivo de salida existente. El run #18 terminó con `success`: compilación Python, pruebas unitarias y validación estructural quedaron aprobadas. Esto no entrena Mistral ni prueba respuestas del modelo.
 
 Para iniciar la comprobación manualmente, abre la pestaña **Actions** del repositorio, selecciona **Fusion Core checks** y pulsa **Run workflow** sobre la rama `main`. El workflow no entrena el modelo ni necesita GPU.
 
