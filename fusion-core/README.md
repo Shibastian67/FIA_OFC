@@ -35,6 +35,10 @@ Cloudflare documenta LoRA inference como beta abierta sin coste durante la beta.
 ## Calidad y evaluación del dataset
 El conjunto actual contiene 82 pares de instrucción/respuesta escritos para este proyecto. El entrenamiento separa aproximadamente un 10% como validación, fija semillas reproducibles y conserva el checkpoint con menor pérdida de validación. El preflight CPU valida el chat template antes de solicitar GPU. La plantilla base de Mistral-7B-Instruct-v0.2 admite roles user y assistant; por eso el prompt de sistema se integra al primer mensaje user, en vez de enviarse como rol system. Esta métrica solo mide ajuste al conjunto reservado: antes de activar el modelo habrá que probar conversaciones nuevas, casos límite, precisión, seguridad y consistencia. No se debe interpretar una pérdida baja como prueba de inteligencia general.
 
+## Registro en Cloudflare
+
+El cuaderno incluye una celda opcional para crear un fine-tune privado y cargar sus dos archivos usando Colab Secrets. Requiere un token limitado con Workers AI: Edit / Workers AI Write; no requiere ni debe recibir permisos de facturación. Consulta [CLOUDFLARE_DEPLOYMENT.md](CLOUDFLARE_DEPLOYMENT.md). La subida no activa inferencia ni cambia el Worker.
+
 ## Evaluación independiente
 
 Las preguntas de evaluación están separadas del entrenamiento:
