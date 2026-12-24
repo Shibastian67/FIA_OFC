@@ -17,7 +17,8 @@ El Worker ya tiene el binding AI y la variable `FUSION_AI_ENABLED=false`. No se 
 3. Después, usa solo la GPU gratuita si está disponible. Si Colab no ofrece GPU gratuita, detén el proceso; no cambies a hardware de pago.
 4. El dataset actual `fusion_seed.jsonl` contiene 82 ejemplos originales en español. El script reserva ejemplos para validación. Sigue siendo un prototipo de comportamiento, no basta para crear una IA de alta capacidad ni para adquirir conocimiento amplio.
 5. Solo si el preflight termina correctamente y hay GPU gratuita, ejecuta el entrenamiento. Produce `adapter_config.json` y `adapter_model.safetensors`.
-6. Conserva el ZIP privado. No subas los pesos a GitHub ni compartas tokens.
+6. El cuaderno ejecuta `validate_adapter.py` antes de empaquetar. Comprueba el modelo base, configuración LoRA, tensores safetensors y límite de tamaño; no mide la calidad del modelo.
+7. Conserva el ZIP privado. No subas los pesos a GitHub ni compartas tokens.
 
 ## Compatibilidad de Cloudflare
 El adaptador se entrena para `mistralai/Mistral-7B-Instruct-v0.2` con LoRA rank 8 y módulos `q_proj`, `k_proj`, `v_proj`, `o_proj`. Cloudflare requiere los nombres exactos `adapter_config.json` y `adapter_model.safetensors`, un adaptador menor de 300 MB y `model_type: mistral`.
@@ -51,3 +52,5 @@ El evaluador aún no se ha ejecutado en Python y no hay adaptador entrenado para
 El workflow `.github/workflows/fusion-core-checks.yml` ejecuta en GitHub Actions la compilación sintáctica de los scripts Python, las pruebas unitarias del evaluador y validaciones estructurales del notebook y los JSONL. No instala ni carga Mistral, no requiere GPU y no ejecuta inferencia. La protección de informes también impide sobrescribir un archivo de salida existente. La existencia del workflow no equivale a una ejecución exitosa: consulta el estado de Actions antes de considerar las pruebas aprobadas.
 
 Para iniciar la comprobación manualmente, abre la pestaña **Actions** del repositorio, selecciona **Fusion Core checks** y pulsa **Run workflow** sobre la rama `main`. El workflow no entrena el modelo ni necesita GPU.
+
+El validador independiente `validate_adapter.py` debe terminar sin errores antes de considerar el ZIP listo para una revisión de compatibilidad con Cloudflare. Una validación estructural correcta no significa que el modelo ya esté registrado, desplegado o probado.
