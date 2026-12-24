@@ -32,7 +32,7 @@ jobs:
 
       - name: Compile Python files
         working-directory: fusion-core
-        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py
+        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py
 
       - name: Run evaluator unit tests
         working-directory: fusion-core
