@@ -102,3 +102,11 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Estado de ejecución:** la consulta inicial de GitHub Actions no devolvió ejecuciones asociadas al commit del workflow. Por tanto, las pruebas siguen marcadas como no ejecutadas hasta que se observe un resultado de CI.
 
 - **Ejecución manual:** el workflow ahora incluye `workflow_dispatch`. La comprobación puede iniciarse desde Actions → Fusion Core checks → Run workflow en main. La integración continua no debe darse por aprobada hasta que GitHub muestre un run exitoso.
+
+
+## Validación del adaptador exportado (23 de diciembre de 2026)
+
+- Se añadió `fusion-core/validate_adapter.py`, que revisa archivos requeridos, configuración Mistral/PEFT, base model, rank, alpha, módulos objetivo, tamaño inferior a 300 MiB y que safetensors pueda abrirse y contenga tensores.
+- El notebook ejecuta el validador antes de empaquetar los pesos.
+- El workflow de GitHub compila también el validador.
+- La validación es estructural: no prueba calidad, no registra el adaptador en Cloudflare y no activa inferencia. No se ha ejecutado aún sobre un adaptador real porque todavía no existe uno entrenado.
