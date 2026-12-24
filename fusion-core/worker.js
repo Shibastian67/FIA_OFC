@@ -1,7 +1,24 @@
 const ALLOWED_ORIGIN = "https://shibastian67.github.io";
+const BASE_MODEL = "@cf/mistral/mistral-7b-instruct-v0.2-lora";
 const MAX_MESSAGES = 20;
-const MAX_MESSAGE_CHARS = 12000;
-const MAX_TOTAL_CHARS = 40000;
+const MAX_MESSAGE_CHARS = 10000;
+const MAX_TOTAL_CHARS = 30000;
+const MAX_OUTPUT_TOKENS = 256;
+
+const EFFORT_PRESETS = {
+  low: {
+    max_tokens: 96,
+    instruction: "Responde de forma breve y directa. Prioriza la respuesta principal y evita detalles secundarios."
+  },
+  medium: {
+    max_tokens: 160,
+    instruction: "Da una respuesta equilibrada: explica los puntos importantes con claridad y añade los pasos necesarios."
+  },
+  high: {
+    max_tokens: 256,
+    instruction: "Dedica más capacidad a comprobar supuestos, cálculos y posibles errores. Expón una conclusión clara y una explicación resumida, sin revelar razonamiento interno privado."
+  },
+};
 
 function corsHeaders() {
   return {
@@ -13,11 +30,9 @@ function corsHeaders() {
     "Cache-Control": "no-store",
   };
 }
-
-function json(data, status = 200, headers = {}) {
-  return Response.json(data, { status, headers: { ...corsHeaders(), ...headers } });
+function json(data, status = 200) {
+  return Response.json(data, { status, headers: corsHeaders() });
 }
-
 function safeEqual(left, right) {
   const a = new TextEncoder().encode(String(left));
   const b = new TextEncoder().encode(String(right));
@@ -26,140 +41,104 @@ function safeEqual(left, right) {
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
   return diff === 0;
 }
-
-async function requestWithTimeout(url, options, timeoutMs = 90000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+function ready(env) {
+  return env.FUSION_AI_ENABLED === "true" &&
+    !!env.FUSION_CLIENT_KEY &&
+    !!env.FUSION_LORA_ID &&
+    !!env.AI;
 }
-
-async function checkCore(env) {
-  if (!env.FUSION_CLIENT_KEY || !env.FUSION_CORE_URL || !env.FUSION_CORE_TOKEN) {
-    return { status: "pending", detail: "Fusion Core todavía no está configurado." };
-  }
-  try {
-    const base = new URL(env.FUSION_CORE_URL);
-    if (base.protocol !== "https:") {
-      return { status: "pending", detail: "El servidor debe utilizar HTTPS." };
-    }
-    const healthUrl = new URL("/health", base);
-    const response = await requestWithTimeout(healthUrl, {
-      method: "GET",
-      headers: { "Authorization": "Bearer " + env.FUSION_CORE_TOKEN },
-    }, 7000);
-    if (!response.ok) return { status: "pending", detail: "El servidor de inferencia no está listo." };
-    const health = await response.json().catch(() => ({}));
-    if (health.status !== "ready") return { status: "pending", detail: "El modelo todavía no está cargado." };
-    return { status: "ready", detail: "Fusion Core está disponible." };
-  } catch {
-    return { status: "pending", detail: "No se pudo alcanzar el servidor de inferencia." };
-  }
-}
-
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
-    if (origin !== ALLOWED_ORIGIN) {
-      return new Response("Origin not allowed", { status: 403 });
-    }
+    if (origin !== ALLOWED_ORIGIN) return new Response("Origin not allowed", { status: 403 });
 
-    if (request.method === "OPTIONS") {
+    if (request.method === "OPTIONS")
       return new Response(null, { status: 204, headers: corsHeaders() });
-    }
 
     const url = new URL(request.url);
     if (url.pathname === "/api/health" && request.method === "GET") {
-      const health = await checkCore(env);
-      return json({ service: "fusion-gateway", ...health });
+      return json({
+        service: "fusion-gateway",
+        engine: "Fusion Core",
+        status: ready(env) ? "ready" : "pending",
+        capabilities: {
+          effort_levels: ["low", "medium", "high"],
+          model_selection: false,
+        },
+        detail: ready(env)
+          ? "El motor personalizado está configurado."
+          : "Fusion Core está protegido y espera el adaptador LoRA, la clave privada y la activación manual.",
+      });
     }
+    if (url.pathname !== "/api/chat") return json({ error: "Not found" }, 404);
+    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-    if (url.pathname !== "/api/chat") {
-      return json({ error: "Not found" }, 404);
-    }
-    if (request.method !== "POST") {
-      return json({ error: "Method not allowed" }, 405);
-    }
+    if (!ready(env))
+      return json({ error: "Fusion Core todavía no está activado. No se ha ejecutado ninguna inferencia." }, 503);
 
-    if (!env.FUSION_CLIENT_KEY) {
-      return json({ error: "El acceso privado de Fusion IA todavía no está configurado." }, 503);
-    }
     const authorization = request.headers.get("Authorization") || "";
-    if (!safeEqual(authorization, "Bearer " + env.FUSION_CLIENT_KEY)) {
+    if (!safeEqual(authorization, "Bearer " + env.FUSION_CLIENT_KEY))
       return json({ error: "Acceso no autorizado." }, 401);
-    }
 
-    if (!env.FUSION_CORE_URL || !env.FUSION_CORE_TOKEN) {
-      return json({ error: "Fusion Core todavía no tiene un servidor de inferencia configurado." }, 503);
-    }
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (contentLength > 40000) return json({ error: "La solicitud supera el tamaño permitido." }, 413);
 
     let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400);
-    }
+    try { body = await request.json(); }
+    catch { return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400); }
 
-    if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > MAX_MESSAGES) {
+    if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > MAX_MESSAGES)
       return json({ error: "La conversación debe contener entre 1 y 20 mensajes." }, 400);
-    }
+
+    const effort = body.effort === undefined ? "medium" : body.effort;
+    if (!Object.prototype.hasOwnProperty.call(EFFORT_PRESETS, effort))
+      return json({ error: "Nivel de esfuerzo no válido. Usa low, medium o high." }, 400);
 
     let totalChars = 0;
     const messages = [];
     for (const item of body.messages) {
-      if (!item || !["system", "user", "assistant"].includes(item.role) ||
+      if (!item || !["user", "assistant"].includes(item.role) ||
           typeof item.content !== "string" || item.content.length < 1 ||
-          item.content.length > MAX_MESSAGE_CHARS) {
+          item.content.length > MAX_MESSAGE_CHARS)
         return json({ error: "Formato o tamaño de mensaje no válido." }, 400);
-      }
       totalChars += item.content.length;
       messages.push({ role: item.role, content: item.content });
     }
-    if (totalChars > MAX_TOTAL_CHARS) {
+    if (totalChars > MAX_TOTAL_CHARS)
       return json({ error: "La conversación supera el tamaño permitido." }, 413);
-    }
 
-    let coreUrl;
+    const preset = EFFORT_PRESETS[effort];
+    const modelMessages = [
+      { role: "system", content: preset.instruction },
+      ...messages.slice(-(MAX_MESSAGES - 1)),
+    ];
+    const maxTokens = Math.min(preset.max_tokens, MAX_OUTPUT_TOKENS);
     try {
-      const base = new URL(env.FUSION_CORE_URL);
-      if (base.protocol !== "https:") throw new Error("HTTPS required");
-      coreUrl = new URL("/v1/chat/completions", base);
-    } catch {
-      return json({ error: "La dirección del servidor de Fusion Core no es válida o no usa HTTPS." }, 500);
-    }
-
-    const maxTokens = Math.min(Math.max(Number(body.max_tokens) || 400, 1), 1000);
-    const temperature = Math.min(Math.max(Number(body.temperature) || 0.7, 0), 1.5);
-
-    try {
-      const upstream = await requestWithTimeout(coreUrl, {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.FUSION_CORE_TOKEN,
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-        body: JSON.stringify({ messages, max_tokens: maxTokens, temperature }),
+      const result = await env.AI.run(BASE_MODEL, {
+        messages: modelMessages,
+        max_tokens: maxTokens,
+        temperature: 0.7,
+        lora: env.FUSION_LORA_ID,
       });
-
-      const data = await upstream.json().catch(() => null);
-      if (!upstream.ok) {
-        return json({
-          error: "El servidor de Fusion Core respondió con un error.",
-          detail: "HTTP " + upstream.status,
-        }, 502);
-      }
-      if (!data || !Array.isArray(data.choices)) {
-        return json({ error: "La respuesta de Fusion Core no tiene el formato esperado." }, 502);
-      }
-      return json(data, 200);
-    } catch (error) {
+      const answer = typeof result?.response === "string"
+        ? result.response
+        : typeof result?.result === "string" ? result.result : "";
+      if (!answer.trim()) return json({ error: "Fusion Core no devolvió una respuesta válida." }, 502);
       return json({
-        error: "No se pudo establecer comunicación con Fusion Core.",
-        detail: error?.name === "AbortError" ? "Tiempo de espera agotado." : "Servidor no disponible.",
+        id: "fusion-core-" + crypto.randomUUID(),
+        object: "chat.completion",
+        model: "fusion-core-custom-lora",
+        effort,
+        choices: [{
+          index: 0,
+          message: { role: "assistant", content: answer.trim() },
+          finish_reason: "stop",
+        }],
+      });
+    } catch {
+      return json({
+        error: "No se pudo ejecutar el adaptador personalizado de Fusion Core.",
+        detail: "Comprueba que el ID LoRA sea válido y compatible con el modelo base.",
       }, 502);
     }
   },
