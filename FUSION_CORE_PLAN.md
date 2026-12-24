@@ -81,7 +81,7 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Protección de datos:** el evaluador rechaza IDs duplicados, incompletos o desconocidos, puntuaciones inválidas y evita sobrescribir archivos de entrada o plantillas existentes.
 - **Pruebas unitarias:** `test_evaluator.py` cubre cálculo de métricas, casos faltantes, puntuaciones inválidas e IDs duplicados.
 - **Metadatos:** `evaluation_run_metadata.example.json` sirve de plantilla para registrar la configuración real de cada ejecución.
-- **Pendiente:** las pruebas unitarias están escritas pero todavía no se han ejecutado en un entorno Python. El evaluador tampoco se ha ejecutado contra respuestas de Fusion Core. No hay adaptador entrenado; no se activa inferencia.
+- **Pruebas unitarias:** se ejecutaron con éxito en GitHub Actions, run #18, sobre el commit `c1a776662987cd860519b15bd48afed3e08ea33e`. El evaluador todavía no se ha usado para puntuar respuestas de Fusion Core porque no hay adaptador entrenado.
 
 
 ## Revisión de compatibilidad del entrenamiento (23 de diciembre de 2026)
@@ -90,8 +90,8 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Corrección:** el prompt de sistema ahora se concatena al contenido del primer mensaje user, respetando el formato oficial de Mistral. El script exige que el prefijo tokenizado del prompt coincida exactamente con el inicio de la secuencia completa antes de enmascarar etiquetas.
 - **Preflight:** se añadió --preflight-only para validar dataset, chat template, etiquetas y división train/validation sin cargar los pesos ni solicitar GPU.
 - **Notebook:** ahora instala dependencias con rangos acotados, clona el repositorio, ejecuta el preflight CPU y solo después comprueba disponibilidad de GPU antes de entrenar.
-- **Verificación realizada:** se volvió a leer el script actualizado y se confirmó que no contiene un rol system separado, que incluye el modo preflight y que el notebook JSON es válido con ocho celdas y el orden preflight → comprobación CUDA → entrenamiento.
-- **Pendiente:** no se ejecutó Python, no se descargó el tokenizer en Colab, no se corrió el preflight real, no se ejecutaron pruebas unitarias y no se inició entrenamiento. La corrección está revisada estructuralmente, no probada en runtime.
+- **Verificación realizada:** se confirmó que el script no envía un rol system independiente y que incluye el modo preflight. El notebook JSON es válido con 11 celdas y el orden preflight → comprobación CUDA → entrenamiento → validación del adaptador → subida opcional a Cloudflare.
+- **Pendiente:** todavía no se descargó el tokenizer en Colab, no se ejecutó el preflight real y no se inició entrenamiento en GPU. GitHub Actions sí compiló los scripts Python y ejecutó correctamente las pruebas unitarias del evaluador; eso no prueba el entrenamiento LoRA.
 
 
 ## Comprobaciones automatizadas y protección de informes (23 de diciembre de 2026)
@@ -99,14 +99,14 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Evaluador:** el generador de informes ahora abre el archivo de salida en modo exclusivo y se niega a sobrescribir un informe existente.
 - **Prueba añadida:** se agregó un caso unitario que comprueba que un informe existente permanece intacto cuando se intenta generar otro en la misma ruta.
 - **CI:** se añadió `.github/workflows/fusion-core-checks.yml` para compilar sintácticamente los scripts Python, ejecutar las pruebas del evaluador y validar estructura/orden del notebook y JSONL. No instala el modelo, no usa GPU y no llama a Cloudflare.
-- **Estado de ejecución:** la consulta inicial de GitHub Actions no devolvió ejecuciones asociadas al commit del workflow. Por tanto, las pruebas siguen marcadas como no ejecutadas hasta que se observe un resultado de CI.
+- **Estado de ejecución:** GitHub Actions run #18 se completó con `success` para el commit `c1a776662987cd860519b15bd48afed3e08ea33e`. Los pasos de compilación Python, pruebas unitarias del evaluador y validación estructural del notebook/JSONL terminaron correctamente. Este workflow no ejecuta entrenamiento, preflight de Colab ni inferencia.
 
 - **Ejecución manual:** el workflow ahora incluye `workflow_dispatch`. La comprobación puede iniciarse desde Actions → Fusion Core checks → Run workflow en main. La integración continua no debe darse por aprobada hasta que GitHub muestre un run exitoso.
 
 
 ## Validación del adaptador exportado (23 de diciembre de 2026)
 
-- Se añadió `fusion-core/validate_adapter.py`, que revisa archivos requeridos, configuración Mistral/PEFT, base model, rank, alpha, módulos objetivo, tamaño inferior a 300 MiB y que safetensors pueda abrirse y contenga tensores.
+- Se añadió `fusion-core/validate_adapter.py`, que revisa archivos requeridos, configuración Mistral/PEFT, base model, rank, alpha, módulos objetivo, tamaño estrictamente inferior a 300.000.000 bytes y que safetensors pueda abrirse y contenga tensores.
 - El notebook ejecuta el validador antes de empaquetar los pesos.
 - El workflow de GitHub compila también el validador.
 - La validación es estructural: no prueba calidad, no registra el adaptador en Cloudflare y no activa inferencia. No se ha ejecutado aún sobre un adaptador real porque todavía no existe uno entrenado.
@@ -120,3 +120,5 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - Se ajustó la validación del tamaño a menos de 300.000.000 bytes, para aplicar el límite de 300 MB de Cloudflare de forma conservadora.
 - Se aclaró el texto de conexión de la PWA: el gateway ya existe; faltan el adaptador LoRA, su ID y la clave privada.
 - **Pendiente:** ejecutar entrenamiento real en GPU gratuita, completar y verificar la carga de los assets, configurar `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`, revisar plan/Neuron usage y recibir autorización antes de activar una sola inferencia.
+
+- **CI actualizado:** el commit de documentación `c1a776662987cd860519b15bd48afed3e08ea33e` ya cuenta con el run #18 exitoso. Las pruebas automatizadas están aprobadas; la creación del adaptador LoRA sigue pendiente de una sesión real de GPU gratuita en Colab.
