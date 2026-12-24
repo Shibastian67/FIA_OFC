@@ -6,7 +6,7 @@ from pathlib import Path
 
 EXPECTED_BASE = "mistralai/Mistral-7B-Instruct-v0.2"
 EXPECTED_TARGETS = {"q_proj", "k_proj", "v_proj", "o_proj"}
-MAX_BYTES = 300 * 1024 * 1024
+MAX_BYTES = 300_000_000  # Strictly below Cloudflare's 300 MB (decimal) limit
 
 
 def validate_adapter(adapter_dir):
@@ -46,7 +46,7 @@ def validate_adapter(adapter_dir):
     if size_bytes <= 0:
         raise ValueError("El archivo de pesos está vacío.")
     if size_bytes >= MAX_BYTES:
-        raise ValueError("El adaptador debe ser menor de 300 MiB para este flujo de Cloudflare.")
+        raise ValueError("El adaptador debe ser estrictamente menor de 300 MB (300.000.000 bytes) para Cloudflare.")
 
     try:
         from safetensors import safe_open
