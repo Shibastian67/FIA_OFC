@@ -21,6 +21,7 @@ SYSTEM_PROMPT = (
     "Explica las limitaciones cuando sean relevantes."
 )
 MAX_LENGTH = 1024
+MAX_ADAPTER_BYTES = 300_000_000  # Cloudflare's <300 MB limit (decimal bytes)
 MIN_EXAMPLES = 50
 RANDOM_SEED = 42
 
@@ -248,11 +249,11 @@ def main():
     if not weights.exists():
         raise FileNotFoundError("No se generó adapter_model.safetensors.")
     size_bytes = weights.stat().st_size
-    if size_bytes >= 300 * 1024 * 1024:
-        raise RuntimeError("El adaptador supera el límite de 300 MB de Cloudflare Workers AI.")
+    if size_bytes >= MAX_ADAPTER_BYTES:
+        raise RuntimeError("El adaptador debe ser estrictamente menor de 300 MB (300.000.000 bytes) para Cloudflare Workers AI.")
 
     print(f"Adaptador listo: {args.output}")
-    print(f"Tamaño: {size_bytes / (1024 * 1024):.1f} MB")
+    print(f"Tamaño: {size_bytes / 1_000_000:.1f} MB")
     print("La pérdida de validación es una señal, no una garantía de calidad conversacional.")
     print("No se ha subido ni activado automáticamente en Cloudflare.")
 
