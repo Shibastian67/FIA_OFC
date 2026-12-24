@@ -30,6 +30,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Compile Python files
         working-directory: fusion-core
         run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py
@@ -37,6 +42,14 @@ jobs:
       - name: Run evaluator unit tests
         working-directory: fusion-core
         run: python -m unittest -v test_evaluator.py
+
+      - name: Check Worker syntax
+        working-directory: fusion-core
+        run: node --input-type=module --check < worker.js
+
+      - name: Run Worker unit tests
+        working-directory: fusion-core
+        run: node --test test_worker.mjs
 
       - name: Validate notebook and JSONL datasets
         working-directory: fusion-core
