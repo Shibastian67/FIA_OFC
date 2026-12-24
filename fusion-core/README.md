@@ -49,3 +49,5 @@ El evaluador aún no se ha ejecutado en Python y no hay adaptador entrenado para
 ## Automatización de comprobaciones
 
 El workflow `.github/workflows/fusion-core-checks.yml` ejecuta en GitHub Actions la compilación sintáctica de los scripts Python, las pruebas unitarias del evaluador y validaciones estructurales del notebook y los JSONL. No instala ni carga Mistral, no requiere GPU y no ejecuta inferencia. La protección de informes también impide sobrescribir un archivo de salida existente. La existencia del workflow no equivale a una ejecución exitosa: consulta el estado de Actions antes de considerar las pruebas aprobadas.
+
+Para iniciar la comprobación manualmente, abre la pestaña **Actions** del repositorio, selecciona **Fusion Core checks** y pulsa **Run workflow** sobre la rama `main`. El workflow no entrena el modelo ni necesita GPU.
