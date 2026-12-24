@@ -100,3 +100,5 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Prueba añadida:** se agregó un caso unitario que comprueba que un informe existente permanece intacto cuando se intenta generar otro en la misma ruta.
 - **CI:** se añadió `.github/workflows/fusion-core-checks.yml` para compilar sintácticamente los scripts Python, ejecutar las pruebas del evaluador y validar estructura/orden del notebook y JSONL. No instala el modelo, no usa GPU y no llama a Cloudflare.
 - **Estado de ejecución:** la consulta inicial de GitHub Actions no devolvió ejecuciones asociadas al commit del workflow. Por tanto, las pruebas siguen marcadas como no ejecutadas hasta que se observe un resultado de CI.
+
+- **Ejecución manual:** el workflow ahora incluye `workflow_dispatch`. La comprobación puede iniciarse desde Actions → Fusion Core checks → Run workflow en main. La integración continua no debe darse por aprobada hasta que GitHub muestre un run exitoso.
