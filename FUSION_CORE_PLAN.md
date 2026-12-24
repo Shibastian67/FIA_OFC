@@ -110,3 +110,13 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - El notebook ejecuta el validador antes de empaquetar los pesos.
 - El workflow de GitHub compila también el validador.
 - La validación es estructural: no prueba calidad, no registra el adaptador en Cloudflare y no activa inferencia. No se ha ejecutado aún sobre un adaptador real porque todavía no existe uno entrenado.
+
+
+## Sincronización del Worker y ruta de registro (23 de diciembre de 2026)
+
+- Se detectó que `fusion-core/worker.js` en GitHub no coincidía con el código desplegado en Cloudflare: el archivo del repo todavía describía una ruta de servidor externo, mientras el Worker activo ya invoca el binding `AI` con el modelo LoRA Mistral.
+- Se sincronizó el archivo del repo con el código recuperado del Worker activo, sin desplegar una nueva versión ni cambiar bindings o variables.
+- Se añadió una celda opcional al cuaderno para registrar un fine-tune privado y subir los dos assets mediante la API REST con un token limitado a Workers AI Write guardado en Colab Secrets.
+- Se ajustó la validación del tamaño a menos de 300.000.000 bytes, para aplicar el límite de 300 MB de Cloudflare de forma conservadora.
+- Se aclaró el texto de conexión de la PWA: el gateway ya existe; faltan el adaptador LoRA, su ID y la clave privada.
+- **Pendiente:** ejecutar entrenamiento real en GPU gratuita, completar y verificar la carga de los assets, configurar `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`, revisar plan/Neuron usage y recibir autorización antes de activar una sola inferencia.
