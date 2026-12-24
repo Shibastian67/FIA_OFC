@@ -15,7 +15,7 @@ const moduleUrl = "data:text/javascript;base64," + Buffer.from(source).toString(
 const { default: worker } = await import(moduleUrl);
 
 const ORIGIN = "https://shibastian67.github.io";
-const URL = "https://fusion-ia-server.example.workers.dev";
+const WORKER_URL = "https://fusion-ia-server.example.workers.dev";
 const baseEnv = {
   FUSION_AI_ENABLED: "false",
   AI: { run: async () => { throw new Error("AI.run no debe ejecutarse en esta prueba."); } },
@@ -26,7 +26,7 @@ function makeRequest(path, { method = "GET", body, headers = {} } = {}) {
   if (body !== undefined && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
   }
-  return new Request(URL + path, {
+  return new Request(WORKER_URL + path, {
     method,
     headers: requestHeaders,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -42,7 +42,7 @@ test("health permanece pending cuando la activación está apagada", async () =>
 });
 
 test("rechaza orígenes no autorizados", async () => {
-  const request = new Request(URL + "/api/health", {
+  const request = new Request(WORKER_URL + "/api/health", {
     headers: { Origin: "https://example.invalid" },
   });
   const response = await worker.fetch(request, baseEnv);
