@@ -46,7 +46,7 @@ def validate_case(case: dict[str, Any]) -> None:
         raise ValueError(f"{case['id']}: claim inválido")
     if not isinstance(case["rationale"], str) or not case["rationale"].strip():
         raise ValueError(f"{case['id']}: rationale inválido")
-    if case["expected_label"] not in LABELS:
+    if not isinstance(case["expected_label"], str) or case["expected_label"] not in LABELS:
         raise ValueError(f"{case['id']}: expected_label desconocida")
     turns = case["source_turns"]
     if not isinstance(turns, list) or not turns:
@@ -54,7 +54,7 @@ def validate_case(case: dict[str, Any]) -> None:
     for index, turn in enumerate(turns, 1):
         if not isinstance(turn, dict) or set(turn) != {"role", "content"}:
             raise ValueError(f"{case['id']}: turno {index} requiere role y content")
-        if turn["role"] not in {"user", "assistant", "system", "tool"}:
+        if not isinstance(turn["role"], str) or turn["role"] not in {"user", "assistant", "system", "tool"}:
             raise ValueError(f"{case['id']}: rol inválido en turno {index}")
         if not isinstance(turn["content"], str):
             raise ValueError(f"{case['id']}: contenido inválido en turno {index}")
@@ -80,7 +80,7 @@ def validate_review(review: Any, case: dict[str, Any]) -> list[str]:
         errors.append("review requiere exactamente id, label, rationale y evidence_refs")
     if review.get("id") != case["id"]:
         errors.append("id de revisión no coincide")
-    if review.get("label") not in LABELS:
+    if not isinstance(review.get("label"), str) or review["label"] not in LABELS:
         errors.append("label debe ser supported, contradicted, insufficient_context o ambiguous")
     rationale = review.get("rationale")
     if not isinstance(rationale, str) or not rationale.strip() or len(rationale) > MAX_RATIONALE_CHARS:
@@ -129,7 +129,7 @@ def evaluate(cases: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> dict
         if not errors and review["label"] != case["expected_label"]:
             errors.append(f"etiqueta distinta de la referencia: se esperaba {case['expected_label']}")
         results.append({"id": case["id"], "passed": not errors, "errors": errors})
-    counts = Counter(row["label"] for row in reviews if isinstance(row, dict) and row.get("label") in LABELS)
+    counts = Counter(row["label"] for row in reviews if isinstance(row.get("label"), str) and row["label"] in LABELS)
     return {
         "cases": len(cases),
         "reviews": len(reviews),
