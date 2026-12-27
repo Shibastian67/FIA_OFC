@@ -8,9 +8,9 @@ Esta rama añade medición por solicitud sin desplegar cambios al Worker de prod
 
 - `request_id`: UUID generado por el Worker para correlacionar una solicitud y su respuesta.
 - `timing_ms.inference`: duración de la llamada a `env.AI.run`, medida dentro del Worker.
-- `timing_ms.total`: duración total medida desde justo antes de la inferencia hasta construir la respuesta.
+- `timing_ms.total`: duración del procesamiento medida desde justo antes de la inferencia hasta inmediatamente antes de construir la respuesta HTTP; no incluye serialización ni transferencia de red.
 - `X-Fusion-Request-Id`: el mismo identificador en el encabezado HTTP.
-- `Server-Timing`: métricas `inference` y `total` para herramientas de diagnóstico compatibles.
+- `Server-Timing`: métricas `inference` y `total` para herramientas de diagnóstico compatibles. Los encabezados quedan expuestos explícitamente mediante CORS para el origen autorizado.
 
 La interfaz muestra además el tiempo de ida y vuelta observado por el navegador. Este valor incluye red, Worker y transferencia de respuesta; no debe etiquetarse como latencia de red pura.
 
