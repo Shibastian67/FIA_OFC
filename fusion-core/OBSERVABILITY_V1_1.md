@@ -53,3 +53,15 @@ La interfaz limita también el campo de entrada a 10.000 caracteres, alineado co
 La lectura del cuerpo JSON se realiza mediante streaming con un máximo de 1.300.000 bytes; esto evita depender únicamente de Content-Length y limita cuerpos sin esa cabecera. Se añadieron pruebas para exceso de bytes y contenido Unicode multibyte.
 
 La arquitectura de resumen futuro, sus riesgos, el esquema de datos y los criterios de evaluación están documentados en CONTEXT_MEMORY_DESIGN.md. No se activa resumen automático ni memoria persistente en esta fase.
+
+
+## Telemetría de compactación del contexto
+
+La respuesta exitosa de `/api/chat` incluye un objeto `context` con:
+- `input_messages`: cantidad de mensajes recibidos y validados.
+- `retained_messages`: cantidad de mensajes enviados a Workers AI después de compactar.
+- `dropped_messages`: cantidad de mensajes descartados por selección del sufijo reciente.
+- `content_characters`: caracteres de contenido contabilizados, incluido el prompt y la instrucción de esfuerzo inyectados.
+- `character_budget`: presupuesto máximo configurado (18.000).
+
+La interfaz muestra estos contadores junto a las métricas de tiempo. Son contadores de volumen, no una medida de tokens ni una evaluación semántica de la información perdida. No se envía contenido del historial en los metadatos ni se registra en logs. La telemetría permite observar cuándo hubo descarte, pero no demuestra que el contexto retenido sea suficiente para responder correctamente.
