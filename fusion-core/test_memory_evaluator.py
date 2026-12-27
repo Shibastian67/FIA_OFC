@@ -80,6 +80,10 @@ class MemoryEvaluatorTests(unittest.TestCase):
         oversized = summary(entities=["x" * 7000])
         self.assertTrue(any("supera 6000" in e for e in validate_summary_shape(oversized)))
 
+    def test_non_string_list_items_are_rejected(self):
+        malformed = summary(entities=[{"secret": "unexpected"}])
+        self.assertTrue(any("cada elemento de entities" in e for e in validate_summary_shape(malformed)))
+
 
 if __name__ == "__main__":
     unittest.main()
