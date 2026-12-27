@@ -152,6 +152,22 @@ class MemoryEvaluatorTests(unittest.TestCase):
         self.assertTrue(any("field no es" in e for e in errors))
         self.assertTrue(any("fuera de rango" in e for e in errors))
 
+    def test_evidence_must_fall_inside_covered_turn_range(self):
+        malformed = summary(
+            covered_turns={"start": 2, "end": 2},
+            exact_values=["build-42"],
+            evidence=[{"field": "exact_values", "value": "build-42", "source_turns": [1]}],
+        )
+        errors = validate_summary_shape(malformed, source_turn_count=2)
+        self.assertTrue(any("intervalo cubierto" in e for e in errors))
+
+    def test_non_string_evidence_field_is_rejected_without_crashing(self):
+        malformed = summary(evidence=[
+            {"field": ["entities"], "value": "Fusion", "source_turns": [1]},
+        ])
+        errors = validate_summary_shape(malformed, source_turn_count=2)
+        self.assertTrue(any("field no es" in e for e in errors))
+
     def test_covered_turn_range_cannot_exceed_source(self):
         malformed = summary(covered_turns={"start": 1, "end": 3})
         errors = validate_summary_shape(malformed, source_turn_count=2)
