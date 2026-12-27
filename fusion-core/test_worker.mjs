@@ -18,6 +18,8 @@ const ORIGIN = "https://shibastian67.github.io";
 const WORKER_URL = "https://fusion-ia-server.example.workers.dev";
 const baseEnv = {
   FUSION_AI_ENABLED: "false",
+  FUSION_CLIENT_KEY: "test-key",
+  FUSION_LORA_ID: "test-finetune",
   AI: { run: async () => { throw new Error("AI.run no debe ejecutarse en esta prueba."); } },
 };
 
@@ -40,6 +42,27 @@ test("health permanece pending cuando la activación está apagada", async () =>
   assert.equal(payload.status, "pending");
   assert.equal(payload.engine, "Fusion Core");
   assert.equal(payload.detail, "El servidor y el adaptador están configurados; la inferencia permanece desactivada hasta la activación manual.");
+});
+
+test("health solo informa ready con activación y bindings presentes", async () => {
+  const response = await worker.fetch(
+    makeRequest("/api/health"),
+    { ...baseEnv, FUSION_AI_ENABLED: "true" },
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.status, "ready");
+  assert.equal(payload.detail, "El motor personalizado está configurado.");
+});
+
+test("health identifica el binding LoRA cuando falta", async () => {
+  const incompleteEnv = { ...baseEnv };
+  delete incompleteEnv.FUSION_LORA_ID;
+  const response = await worker.fetch(makeRequest("/api/health"), incompleteEnv);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.status, "pending");
+  assert.equal(payload.detail, "Falta configurar el identificador del adaptador LoRA.");
 });
 
 test("rechaza orígenes no autorizados", async () => {
