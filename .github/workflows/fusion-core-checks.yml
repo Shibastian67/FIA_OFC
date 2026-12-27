@@ -3,7 +3,7 @@ name: Fusion Core checks
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: ["**"]
     paths:
       - "fusion-core/**"
       - "index.html"
