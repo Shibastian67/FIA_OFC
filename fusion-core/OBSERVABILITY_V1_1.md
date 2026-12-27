@@ -33,12 +33,12 @@ No se despliega esta rama, no se modifica Cloudflare, no se rota ni se consulta 
 
 ## Fase 2: presupuesto de contexto (implementación inicial)
 
-- El Worker acepta hasta 20 mensajes de entrada, con un máximo de 10.000 caracteres por mensaje y 200.000 caracteres sumados (y hasta 220.000 bytes indicados por Content-Length).
+- El Worker acepta hasta 20 mensajes de entrada, con un máximo de 10.000 caracteres por mensaje y 200.000 caracteres sumados; el cuerpo JSON se limita a 1.300.000 bytes reales, incluso cuando no llega Content-Length.
 - Antes de llamar a Workers AI, construye turnos: cada mensaje `user` inicia un turno y los mensajes `assistant` siguientes pertenecen a ese turno.
 - Mantiene un sufijo cronológico de turnos completos dentro de un presupuesto de 18.000 caracteres, incluyendo el prompt de sistema y la instrucción de esfuerzo inyectados.
 - Si el historial excede ese presupuesto, descarta turnos antiguos completos. No corta mensajes ni crea resúmenes automáticos.
 - El mensaje final de la solicitud debe ser `user`; se rechazan historiales terminados en `assistant` para evitar ejecutar una conversación que no contiene una petición actual.
-- El límite de entrada de 200.000 caracteres permite recibir el historial antes de compactarlo; el límite de 18.000 es el presupuesto del contexto que se envía al modelo. Es un presupuesto de caracteres del contenido, no un límite de tokens. No incluye el overhead de serialización ni los tokens especiales del formato de chat.
+- El límite de entrada de 200.000 caracteres permite recibir el historial antes de compactarlo; el Worker también mide el flujo real del cuerpo y lo detiene al superar 1.300.000 bytes, sin depender de Content-Length. El límite de 18.000 es el presupuesto del contexto que se envía al modelo. Es un presupuesto de caracteres del contenido, no un límite de tokens. No incluye el overhead de serialización ni los tokens especiales del formato de chat.
 - El turno actual queda protegido por el máximo individual de 10.000 caracteres y el presupuesto total. No se realiza truncamiento silencioso del mensaje actual.
 
 Las pruebas cubren descarte de turnos antiguos completos, conservación del turno actual, rechazo de historiales con rol final incorrecto y aceptación del límite individual. Estas pruebas verifican la preparación de contexto con mocks; no prueban la ventana de contexto efectiva ni la calidad de la respuesta del modelo.
@@ -48,3 +48,8 @@ Las pruebas cubren descarte de turnos antiguos completos, conservación del turn
 Esta fase no implementa tokenización real ni resumen semántico. Antes de adoptar un presupuesto por tokens debe verificarse la compatibilidad y disponibilidad de un tokenizador para el modelo exacto en el entorno de ejecución. Un futuro resumen de conversación deberá ser explícito, verificable y probado contra pérdida de entidades, instrucciones, restricciones y decisiones importantes.
 
 La interfaz limita también el campo de entrada a 10.000 caracteres, alineado con la validación individual del Worker.
+
+
+La lectura del cuerpo JSON se realiza mediante streaming con un máximo de 1.300.000 bytes; esto evita depender únicamente de Content-Length y limita cuerpos sin esa cabecera. Se añadieron pruebas para exceso de bytes y contenido Unicode multibyte.
+
+La arquitectura de resumen futuro, sus riesgos, el esquema de datos y los criterios de evaluación están documentados en CONTEXT_MEMORY_DESIGN.md. No se activa resumen automático ni memoria persistente en esta fase.
