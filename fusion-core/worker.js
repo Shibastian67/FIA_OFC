@@ -58,6 +58,16 @@ function ready(env) {
     !!env.AI;
 }
 
+function readinessDetail(env) {
+  if (!env.AI) return "Falta configurar el binding de Workers AI.";
+  if (!env.FUSION_LORA_ID) return "Falta configurar el identificador del adaptador LoRA.";
+  if (!env.FUSION_CLIENT_KEY) return "Falta configurar la clave privada del servidor.";
+  if (env.FUSION_AI_ENABLED !== "true") {
+    return "El servidor y el adaptador están configurados; la inferencia permanece desactivada hasta la activación manual.";
+  }
+  return "El motor personalizado está configurado.";
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -77,9 +87,7 @@ export default {
           effort_levels: ["low", "medium", "high"],
           model_selection: false,
         },
-        detail: ready(env)
-          ? "El motor personalizado está configurado."
-          : "El servidor y el adaptador están configurados; la inferencia permanece desactivada hasta la activación manual.",
+        detail: readinessDetail(env),
       });
     }
 
