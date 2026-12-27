@@ -355,3 +355,57 @@ test("acepta el máximo de historial de entrada y reduce el contexto antes de in
   assert.ok(calledMessages[0].content.startsWith("Eres Fusion Core"));
   assert.ok(calledMessages[0].content.endsWith("Pregunta actual"));
 });
+
+
+test("limita el tamaño real del cuerpo aunque falte Content-Length", async () => {
+  let invoked = false;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: { run: async () => { invoked = true; return { response: "No debe ocurrir." }; } },
+  };
+  const oversized = " ".repeat(1300001);
+  const request = new Request(WORKER_URL + "/api/chat", {
+    method: "POST",
+    headers: {
+      Origin: ORIGIN,
+      Authorization: "Bearer test-key",
+      "Content-Type": "application/json",
+    },
+    body: oversized,
+  });
+  assert.equal(request.headers.get("Content-Length"), null);
+
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 413);
+  assert.equal(invoked, false);
+});
+
+test("acepta caracteres Unicode multibyte dentro del límite de caracteres", async () => {
+  let calledMessages;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async (_model, options) => {
+        calledMessages = options.messages;
+        return { response: "Unicode recibido." };
+      },
+    },
+  };
+  const unicodeMessage = "😀".repeat(5000);
+  assert.equal(unicodeMessage.length, 10000);
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "user", content: unicodeMessage }] },
+    }),
+    env,
+  );
+
+  assert.equal(response.status, 200);
+  assert.ok(calledMessages[0].content.endsWith(unicodeMessage));
+});
