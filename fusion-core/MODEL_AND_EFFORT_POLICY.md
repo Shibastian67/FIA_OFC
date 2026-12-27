@@ -7,7 +7,7 @@ The first usable backend is one model path only:
 - User-facing name: **Fusion Core**
 - Base: `@cf/mistral/mistral-7b-instruct-v0.2-lora`
 - Adapter: selected by the server-only `FUSION_LORA_ID` configuration
-- State: not trained or registered yet; inference remains disabled.
+- State: the LoRA was trained and registered privately; both adapter assets were uploaded and a direct Workers AI inference succeeded on 2026-12-27. The public Worker remains disabled/pending because its client key and adapter ID are not configured there. A direct model test is not the same as a production deployment.
 
 Do not show a multi-model dropdown until at least two independently usable Fusion variants exist. A list with one entry is unnecessary, and placeholder models must be marked clearly as unavailable rather than selectable.
 
