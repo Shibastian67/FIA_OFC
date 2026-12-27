@@ -103,6 +103,24 @@ test("exige la clave privada antes de llamar a Workers AI", async () => {
   assert.equal(response.status, 401);
 });
 
+test("rechaza una clave incorrecta del mismo largo sin invocar Workers AI", async () => {
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "expected-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: { run: async () => { throw new Error("No debe invocarse."); } },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer mismatch-key" },
+      body: { messages: [{ role: "user", content: "Hola" }] },
+    }),
+    env,
+  );
+  assert.equal(response.status, 401);
+});
+
 test("adapta el prompt a roles user/assistant y conserva el formato de entrenamiento", async () => {
   let calledModel;
   let calledOptions;
