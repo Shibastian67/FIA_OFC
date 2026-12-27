@@ -46,6 +46,23 @@ class BlindReviewPacketTests(unittest.TestCase):
                 write_packet(packet, output)
             self.assertEqual(output.read_text(encoding="utf-8"), "keep this\n")
 
+    def test_real_fixture_set_generates_ten_blind_rows(self):
+        cases_path = Path(__file__).with_name("semantic_review_cases.jsonl")
+        cases = [
+            json.loads(line)
+            for line in cases_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        packet = build_packet(cases)
+        self.assertEqual(len(packet), 10)
+        self.assertEqual(
+            {row["reviewer_label"] for row in packet},
+            {None},
+        )
+        for row in packet:
+            for forbidden in ("category", "evidence", "expected_label", "rationale"):
+                self.assertNotIn(forbidden, row)
+
     def test_duplicate_ids_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicado"):
             build_packet([self.fixture(), self.fixture()])
