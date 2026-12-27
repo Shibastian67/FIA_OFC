@@ -161,13 +161,10 @@ test("adapta el prompt a roles user/assistant y conserva el formato de entrenami
   assert.ok(Number.isFinite(payload.timing_ms.inference));
   assert.ok(Number.isFinite(payload.timing_ms.total));
   assert.ok(payload.timing_ms.total >= payload.timing_ms.inference);
-  assert.deepEqual(payload.context, {
-    input_messages: 4,
-    retained_messages: 3,
-    dropped_messages: 1,
-    content_characters: payload.context.content_characters,
-    character_budget: 18000,
-  });
+  assert.equal(payload.context.input_messages, 4);
+  assert.equal(payload.context.retained_messages, 3);
+  assert.equal(payload.context.dropped_messages, 1);
+  assert.equal(payload.context.character_budget, 18000);
   assert.ok(payload.context.content_characters > 0);
   assert.equal(response.headers.get("X-Fusion-Request-Id"), payload.request_id);
   assert.equal(response.headers.get("Access-Control-Expose-Headers"), "X-Fusion-Request-Id, Server-Timing");
@@ -264,6 +261,10 @@ test("recorta turnos antiguos completos y conserva el contexto más reciente", a
   );
 
   assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.context.input_messages, 5);
+  assert.equal(payload.context.retained_messages, 3);
+  assert.equal(payload.context.dropped_messages, 2);
   assert.equal(calledMessages.length, 3);
   assert.ok(calledMessages[0].content.startsWith("Eres Fusion Core"));
   assert.ok(calledMessages[0].content.includes("C".repeat(100)));
