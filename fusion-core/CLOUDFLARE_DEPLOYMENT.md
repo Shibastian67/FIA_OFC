@@ -4,6 +4,8 @@
 
 El Worker `fusion-ia-server` ya contiene el gateway y el binding de Workers AI. El código desplegado llama a `@cf/mistral/mistral-7b-instruct-v0.2-lora` con el ID del fine-tune configurado en `FUSION_LORA_ID`.
 
+El adaptador privado `fusion-ia-lora-v1` ya fue creado y sus dos assets se subieron. El 2026-12-27 se confirmó una inferencia directa correcta con su ID. Esto **no** equivale a una prueba HTTP a través del Worker: el Worker sigue con `FUSION_AI_ENABLED=false` y sin `FUSION_CLIENT_KEY` ni `FUSION_LORA_ID`.
+
 El registro del adaptador y la inferencia son operaciones distintas:
 - **Registrar y subir el LoRA** no ejecuta el modelo.
 - **Activar inferencia** requiere `FUSION_AI_ENABLED=true`, un secreto `FUSION_CLIENT_KEY`, el identificador `FUSION_LORA_ID` y el binding `AI`.
@@ -23,7 +25,7 @@ La configuración actual debe permanecer en `FUSION_AI_ENABLED=false` hasta comp
 En Cloudflare Dashboard abre **Workers & Pages → fusion-ia-server → Settings → Variables and Secrets**.
 
 - Crea la variable de texto `FUSION_LORA_ID` con el ID del fine-tune.
-- Crea el secreto `FUSION_CLIENT_KEY` con una clave aleatoria larga y exclusiva para esta app. No uses una contraseña reutilizada ni la publiques. En la PWA, introduce la misma clave en **Configuración y conexión**; la app la conserva en `sessionStorage`, solo para esa sesión del navegador.
+- Crea el secreto `FUSION_CLIENT_KEY` con una clave aleatoria larga y exclusiva para esta app. No uses una contraseña reutilizada ni la publiques. En la PWA, introduce la misma clave en **Configuración y conexión**; la app la conserva en `sessionStorage`, solo para esa sesión del navegador. Esta opción es únicamente para uso personal de un solo usuario que controla el navegador. Un token bearer disponible en el navegador puede ser leído por scripts que se ejecuten en el mismo origen y por el propio usuario mediante herramientas de desarrollador; no lo distribuyas ni lo incrustes en el HTML.
 - Mantén `FUSION_AI_ENABLED=false`.
 
 ## Comprobaciones antes de inferencia
@@ -40,3 +42,5 @@ En Cloudflare Dashboard abre **Workers & Pages → fusion-ia-server → Settings
 - Revoca el token temporal de subida cuando ya no se necesite.
 - No subas los pesos del adaptador al repositorio.
 - La carga de archivos no es una prueba de calidad del modelo y no demuestra que el LoRA ya responda correctamente.
+- CORS no sustituye autenticación: un cliente no navegador puede falsificar el encabezado Origin. Para distribuir la PWA a varias personas, no compartas una clave maestra en el navegador; diseña autenticación de usuario o una capa de identidad (por ejemplo, Cloudflare Access) y controles de abuso/rate limiting antes de activar el gateway.
+- Mantén el Worker desactivado hasta resolver el modelo de acceso y verificar su comportamiento con los mismos parámetros, plantilla y límites que utilizará en producción.
