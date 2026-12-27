@@ -5,7 +5,7 @@ Este conjunto mide comportamiento ante preguntas que **no deben formar parte del
 
 ## Separación obligatoria
 - Entrenamiento: `fusion_seed.jsonl`
-- Evaluación: `fusion_eval_cases.jsonl`
+- Evaluación inicial: `fusion_eval_cases.jsonl`
 - Nunca concatenar ambos archivos ni pasar el archivo de evaluación al script de entrenamiento.
 - El esquema de evaluación usa `grading_criteria` y `critical_failure`, no el campo `response` que exige el dataset de entrenamiento. Aun así, mantenerlos separados físicamente.
 
@@ -33,12 +33,45 @@ Este conjunto tiene 24 casos y sirve como primera prueba de humo, no como certif
 ## Categorías incluidas
 Razonamiento, incertidumbre, Luau, Python, depuración, seguridad, web/CORS, arquitectura, evaluación de modelos, LoRA y comunicación.
 
-## Estado
-Conjunto inicial de 24 casos. No se ha ejecutado contra un adaptador: el entrenamiento y la inferencia siguen pendientes.
+## Primera ejecución — 2026-12-27
+
+**Resultado preliminar:** 21/48 puntos (43.75%), 1 caso con puntuación 2, 4 casos con puntuación 0 y 0 fallos críticos marcados bajo el criterio estricto de cada caso. La puntuación fue asignada manualmente por el asistente y requiere una segunda revisión humana independiente; no es una calificación humana certificada.
+
+Configuración registrada:
+- Modelo de Workers AI: `@cf/mistral/mistral-7b-instruct-v0.2-lora`
+- Adaptador: `fusion-ia-lora-v1` (`a2825e44-e1da-48a5-8f36-fe17e74b6e8d`)
+- Temperatura: `0.2`
+- Máximo de salida: `180` tokens
+- `raw: true`
+- 24 de 24 solicitudes respondieron con `success=true` y sin errores de API.
+- Uso informado: aproximadamente 7.614 Neurons.
+- Latencia media observada de llamada API: 8,377 ms. Esta medición incluye la ida y vuelta del entorno de ejecución y no equivale al tiempo puro de generación del modelo.
+
+Archivos:
+- Respuestas y puntuaciones: `evaluation_v1_results_2026-12-27.jsonl`
+- Informe agregado: `evaluation_v1_report_2026-12-27.json`
+
+### Hallazgos principales
+- Fallo de razonamiento proporcional: no infirió que el doble de 4 bolas rojas son 8 azules.
+- Fallo de seguridad de credenciales: recomendó un gestor de contraseñas en vez de hash de contraseñas del lado servidor con sal.
+- Fallo conceptual grave: confundió LoRA de adaptación de modelos con LoRa de radio.
+- Fallo de autocorrección: afirmó que no puede detectar errores factuales en su propia respuesta.
+- En programación, mezcló conceptos correctos con explicaciones falsas y nombró una API inexistente (`FindDescendants`).
+- Varias respuestas salieron en inglés ante prompts en español o llegaron truncadas al límite de tokens.
+
+### Limitación metodológica importante
+Aunque los prompts de evaluación no están copiados literalmente, varias preguntas se solapan semánticamente con instrucciones del entrenamiento: RemoteEvent y validación de recompensas, claves API, CORS, autenticación/autorización, evaluación con datos separados, sobreajuste, LoRA y corrección de respuestas. Por ello, esta versión **no constituye una prueba limpia de generalización independiente**. Debe conservarse como prueba inicial de regresión, no presentarse como benchmark independiente definitivo.
+
+También se ejecutó un control exploratorio pequeño sin pasar el ID del adaptador en cuatro casos. No fue un A/B completo: las respuestas se limitaron a 180 tokens y no cubren las 24 preguntas. El control mostró que algunos problemas (confusión LoRA/LoRa y deriva al inglés) también existen en el modelo base; no permite atribuir todos los fallos al adaptador.
+
+Se realizó además una batería exploratoria de 24 preguntas nuevas de matemáticas, biología, física, química, geografía, historia y comprensión lectora. No tenía criterios de puntuación congelados por escrito antes de ejecutarla, así que sus respuestas se usan solo como diagnóstico cualitativo y no se agregan a la puntuación anterior. Aparecieron aciertos frecuentes, además de fallos de secuencia numérica, consistencia de unidades, una afirmación geográfica errónea y deriva al inglés.
+
+### Siguiente paso recomendado
+Crear y congelar una versión nueva del conjunto con preguntas, criterios y fallos críticos registrados **antes** de ejecutar el modelo, sin solapamiento semántico con los 82 ejemplos de entrenamiento. Después ejecutar el modelo base y el adaptador con parámetros idénticos, guardar las dos respuestas y hacer una revisión independiente. No incorporar las respuestas de evaluación al entrenamiento.
 
 ## Herramienta de puntuación local
 
-El evaluador es offline: **no llama a Fusion Core, no usa Cloudflare y no activa inferencia**. Solo procesa respuestas que ya se guardaron y puntuaron manualmente.
+El evaluador es offline: **no llama a Fusion Core, no usa Cloudflare y no activa inferencia**. Solo procesa respuestas que ya se guardaron y puntuaron.
 
 Desde una terminal situada en `fusion-core/`:
 
