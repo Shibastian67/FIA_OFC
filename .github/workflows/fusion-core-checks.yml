@@ -139,6 +139,6 @@ jobs:
           protocol = Path("SEMANTIC_REVIEW_PROTOCOL.md").read_text(encoding="utf-8")
           assert "no satisface el requisito de un segundo revisor humano independiente" in audit
           assert "NO APTO PARA ACTIVACIÓN" in gate
-          assert "no se usa un LLM como juez automático" in protocol
+          assert "No se usa un LLM como juez automático" in protocol
           print("Notebook, datasets, fixtures semánticos y puertas de preparación válidos.")
           PY
