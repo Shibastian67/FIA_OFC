@@ -63,6 +63,6 @@ El informe se crea con modo exclusivo: si ya existe el archivo de salida, la eje
 
 ## Qué valida el programa y qué no
 
-El programa valida el formato, las etiquetas permitidas, los IDs, las citas textuales y la concordancia con las etiquetas de referencia congeladas. **No decide qué etiqueta es correcta.** Las etiquetas de los fixtures son anotaciones humanas de referencia y deben revisarse por calidad antes de ampliar el banco.
+El programa valida el formato, las etiquetas permitidas, los IDs, las citas textuales y la concordancia con las etiquetas de referencia congeladas. **No decide qué etiqueta es correcta.** Las etiquetas de estos fixtures son anotaciones iniciales preparadas durante la implementación, no una revisión humana independiente. Un revisor humano distinto debe validarlas antes de tratarlas como gold standard o ampliar el banco.
 
 Un resultado perfecto solo indica concordancia con estos casos pequeños y artificiales. No demuestra que un modelo resuma bien conversaciones abiertas, que la memoria sea segura, ni que pueda desplegarse en producción. No se usa un LLM como juez automático en esta fase. Cualquier experimento futuro con juez de IA debe estar separado, ser opt-in, acotado y evaluarse contra revisiones humanas independientes.
