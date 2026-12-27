@@ -63,6 +63,20 @@ class BlindReviewPacketTests(unittest.TestCase):
             for forbidden in ("category", "evidence", "expected_label", "rationale"):
                 self.assertNotIn(forbidden, row)
 
+    def test_committed_packet_matches_current_fixtures(self):
+        root = Path(__file__).parent
+        cases = [
+            json.loads(line)
+            for line in (root / "semantic_review_cases.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        expected = build_packet(cases)
+        committed = [
+            json.loads(line)
+            for line in (root / "blind_review_packet.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(committed, expected)
     def test_duplicate_ids_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicado"):
             build_packet([self.fixture(), self.fixture()])
