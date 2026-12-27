@@ -140,7 +140,7 @@ def evaluate(cases: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> dict
         "results": results,
         "limitations": [
             "Este programa no determina si una afirmación está implicada por el contexto.",
-            "Las etiquetas de referencia son anotaciones humanas congeladas para estos fixtures, no una verdad universal.",
+            "Las etiquetas de referencia son anotaciones iniciales preparadas durante la implementación; todavía requieren validación por un revisor humano independiente y no son un gold standard aprobado.",
             "Una coincidencia de etiqueta no demuestra calidad en conversaciones reales ni generalización.",
             "Las citas exactas verifican procedencia textual, no relevancia ni interpretación correcta.",
             "No usar este evaluador para aprobar memoria automática o despliegues en producción."
