@@ -300,6 +300,13 @@ export default {
           inference: Number(inferenceMs.toFixed(1)),
           total: Number(totalMs.toFixed(1)),
         },
+        context: {
+          input_messages: messages.length,
+          retained_messages: conversation.length,
+          dropped_messages: context.droppedMessages,
+          content_characters: context.chars,
+          character_budget: MAX_CONTEXT_CHARS,
+        },
         choices: [{
           index: 0,
           message: { role: "assistant", content: answer.trim() },
