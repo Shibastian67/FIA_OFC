@@ -46,6 +46,13 @@ def build_packet(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return packet
 
 
+def write_packet(packet: list[dict[str, Any]], output_path: Path) -> None:
+    """Write one JSON object per line without overwriting an existing review."""
+    with output_path.open("x", encoding="utf-8", newline="\\n") as handle:
+        for row in packet:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", type=Path, default=Path("semantic_review_cases.jsonl"))
