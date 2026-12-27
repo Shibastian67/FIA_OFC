@@ -46,3 +46,5 @@ Las pruebas cubren descarte de turnos antiguos completos, conservación del turn
 ## Límites conocidos y siguiente trabajo
 
 Esta fase no implementa tokenización real ni resumen semántico. Antes de adoptar un presupuesto por tokens debe verificarse la compatibilidad y disponibilidad de un tokenizador para el modelo exacto en el entorno de ejecución. Un futuro resumen de conversación deberá ser explícito, verificable y probado contra pérdida de entidades, instrucciones, restricciones y decisiones importantes.
+
+La interfaz limita también el campo de entrada a 10.000 caracteres, alineado con la validación individual del Worker.
