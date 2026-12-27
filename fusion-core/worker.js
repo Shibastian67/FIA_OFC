@@ -3,6 +3,7 @@ const BASE_MODEL = "@cf/mistral/mistral-7b-instruct-v0.2-lora";
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 10000;
 const MAX_INPUT_CHARS = 200000;
+const MAX_BODY_BYTES = 1300000;
 // Character budget, not a tokenizer-derived token budget. Includes the injected prompt.
 const MAX_CONTEXT_CHARS = 18000;
 const MAX_OUTPUT_TOKENS = 256;
@@ -89,6 +90,43 @@ function ready(env) {
     !!env.AI;
 }
 
+async function readJsonBody(request) {
+  if (!request.body) return { ok: false, status: 400 };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel();
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
+
 function selectRecentContext(messages, preset) {
   // Each user message begins a turn; following assistant messages belong to it.
   // Keep a contiguous suffix of complete turns so old context is never cut mid-turn.
@@ -167,16 +205,25 @@ export default {
     if (!(await safeEqual(authorization, "Bearer " + env.FUSION_CLIENT_KEY)))
       return json({ error: "Acceso no autorizado." }, 401);
 
-    const contentLength = Number(request.headers.get("Content-Length") || 0);
-    if (contentLength > 220000)
-      return json({ error: "La solicitud supera el tamaño permitido." }, 413);
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400);
+    const contentLengthHeader = request.headers.get("Content-Length");
+    if (contentLengthHeader !== null) {
+      const contentLength = Number(contentLengthHeader);
+      if (!Number.isFinite(contentLength) || contentLength < 0)
+        return json({ error: "La longitud de la solicitud no es válida." }, 400);
+      if (contentLength > MAX_BODY_BYTES)
+        return json({ error: "La solicitud supera el tamaño permitido." }, 413);
     }
+
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
+      const status = parsedBody.status;
+      return json({
+        error: status === 413
+          ? "La solicitud supera el tamaño permitido."
+          : "El cuerpo de la solicitud no es JSON válido.",
+      }, status);
+    }
+    const body = parsedBody.value;
 
     if (!Array.isArray(body.messages) ||
         body.messages.length < 1 ||
