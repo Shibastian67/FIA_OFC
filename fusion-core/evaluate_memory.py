@@ -58,6 +58,9 @@ def validate_summary_shape(summary: Any) -> list[str]:
     for key in ALLOWED_SUMMARY_KEYS - {"covered_turns"}:
         if key in summary and not isinstance(summary[key], list):
             errors.append(f"{key} debe ser una lista")
+        elif key in summary and key != "decisions":
+            if any(not isinstance(item, str) or not item.strip() for item in summary[key]):
+                errors.append(f"cada elemento de {key} debe ser texto no vacío")
     if "covered_turns" in summary:
         turns = summary["covered_turns"]
         if not isinstance(turns, dict) or not isinstance(turns.get("start"), int) or not isinstance(turns.get("end"), int):
