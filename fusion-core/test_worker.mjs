@@ -162,6 +162,7 @@ test("adapta el prompt a roles user/assistant y conserva el formato de entrenami
   assert.ok(Number.isFinite(payload.timing_ms.total));
   assert.ok(payload.timing_ms.total >= payload.timing_ms.inference);
   assert.equal(response.headers.get("X-Fusion-Request-Id"), payload.request_id);
+  assert.equal(response.headers.get("Access-Control-Expose-Headers"), "X-Fusion-Request-Id, Server-Timing");
   assert.match(response.headers.get("Server-Timing") || "", /inference;dur=/);
   assert.match(response.headers.get("Server-Timing") || "", /total;dur=/);
   assert.equal(calledModel, "@cf/mistral/mistral-7b-instruct-v0.2-lora");
