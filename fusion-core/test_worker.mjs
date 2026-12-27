@@ -223,3 +223,96 @@ test("los errores de inferencia incluyen correlación y métricas sin filtrar el
   assert.equal(response.headers.get("X-Fusion-Request-Id"), payload.request_id);
   assert.doesNotMatch(JSON.stringify(payload), /provider-internal-secret-detail/);
 });
+
+
+test("recorta turnos antiguos completos y conserva el contexto más reciente", async () => {
+  let calledMessages;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async (_model, options) => {
+        calledMessages = options.messages;
+        return { response: "Contexto controlado." };
+      },
+    },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: {
+        messages: [
+          { role: "user", content: "A".repeat(8000) },
+          { role: "assistant", content: "B".repeat(1000) },
+          { role: "user", content: "C".repeat(8000) },
+          { role: "assistant", content: "D".repeat(1000) },
+          { role: "user", content: "Pregunta actual" },
+        ],
+      },
+    }),
+    env,
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(calledMessages.length, 3);
+  assert.ok(calledMessages[0].content.startsWith("Eres Fusion Core"));
+  assert.ok(calledMessages[0].content.includes("C".repeat(100)));
+  assert.equal(calledMessages[1].content, "D".repeat(1000));
+  assert.equal(calledMessages[2].content, "Pregunta actual");
+  assert.ok(calledMessages.every(item => item.role === "user" || item.role === "assistant"));
+  assert.ok(!calledMessages.some(item => item.content.includes("A".repeat(100))));
+  assert.ok(!calledMessages.some(item => item.content.includes("B".repeat(100))));
+});
+
+test("rechaza historiales que terminan con una respuesta assistant", async () => {
+  let invoked = false;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: { run: async () => { invoked = true; return { response: "No debe ocurrir." }; } },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: {
+        messages: [
+          { role: "user", content: "Pregunta" },
+          { role: "assistant", content: "Respuesta anterior" },
+        ],
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 400);
+  assert.equal(invoked, false);
+});
+
+test("conserva un único mensaje actual de hasta el máximo permitido", async () => {
+  let calledMessages;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async (_model, options) => {
+        calledMessages = options.messages;
+        return { response: "Aceptado." };
+      },
+    },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "user", content: "X".repeat(10000) }] },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.equal(calledMessages.length, 1);
+  assert.ok(calledMessages[0].content.endsWith("X".repeat(10000)));
+});
