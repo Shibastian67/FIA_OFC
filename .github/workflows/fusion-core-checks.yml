@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "fusion-core/**"
+      - "index.html"
+      - "gateway-health.mjs"
       - "FUSION_CORE_PLAN.md"
       - ".github/workflows/fusion-core-checks.yml"
   pull_request:
@@ -51,6 +53,23 @@ jobs:
       - name: Run Worker unit tests
         working-directory: fusion-core
         run: node --test test_worker.mjs
+
+      - name: Run frontend gateway-state tests
+        working-directory: fusion-core
+        run: node --test test_frontend_health.mjs
+
+      - name: Check GitHub Pages JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          opening = '<script type="module">'
+          start = html.index(opening) + len(opening)
+          end = html.index("</script>", start)
+          Path("/tmp/fusion-index.mjs").write_text(html[start:end], encoding="utf-8")
+          PY
+          node --check /tmp/fusion-index.mjs
 
       - name: Smoke test deployed CORS and health endpoint
         working-directory: fusion-core
