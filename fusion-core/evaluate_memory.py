@@ -1,6 +1,6 @@
-"""Deterministic fidelity checks for candidate conversation summaries.
+"""Deterministic fidelity and provenance checks for candidate conversation summaries.
 
-This tool does not generate summaries or judge semantic equivalence. It checks a
+This tool does not generate summaries or judge semantic entailment. It checks a
 candidate structured summary against explicit, frozen requirements in a fixture.
 A passing result is necessary but not sufficient for human approval.
 """
@@ -11,10 +11,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-ALLOWED_SUMMARY_KEYS = {
+CLAIM_FIELDS = {
     "entities", "decisions", "constraints", "open_tasks",
-    "exact_values", "uncertainties", "covered_turns",
+    "exact_values", "uncertainties",
 }
+ALLOWED_SUMMARY_KEYS = CLAIM_FIELDS | {"covered_turns", "evidence"}
 MAX_SUMMARY_CHARS = 6000
 
 
@@ -45,7 +46,11 @@ def validate_case(case: dict[str, Any]) -> None:
         raise ValueError(f"{case['id']}: checks debe ser un objeto")
 
 
-def validate_summary_shape(summary: Any) -> list[str]:
+def _canonical(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def validate_summary_shape(summary: Any, source_turn_count: int | None = None) -> list[str]:
     errors: list[str] = []
     if not isinstance(summary, dict):
         return ["summary debe ser un objeto JSON"]
@@ -55,24 +60,74 @@ def validate_summary_shape(summary: Any) -> list[str]:
         errors.append("campos no permitidos: " + ", ".join(sorted(unknown)))
     if missing:
         errors.append("faltan campos: " + ", ".join(sorted(missing)))
-    for key in ALLOWED_SUMMARY_KEYS - {"covered_turns"}:
+
+    for key in CLAIM_FIELDS:
         if key in summary and not isinstance(summary[key], list):
             errors.append(f"{key} debe ser una lista")
         elif key in summary and key != "decisions":
             if any(not isinstance(item, str) or not item.strip() for item in summary[key]):
                 errors.append(f"cada elemento de {key} debe ser texto no vacío")
+
     if "covered_turns" in summary:
         turns = summary["covered_turns"]
-        if not isinstance(turns, dict) or not isinstance(turns.get("start"), int) or not isinstance(turns.get("end"), int):
+        if not isinstance(turns, dict) or not isinstance(turns.get("start"), int) or isinstance(turns.get("start"), bool) or not isinstance(turns.get("end"), int) or isinstance(turns.get("end"), bool):
             errors.append("covered_turns debe contener start y end enteros")
         elif turns["start"] < 1 or turns["end"] < turns["start"]:
             errors.append("covered_turns tiene un intervalo inválido")
-    if len(json.dumps(summary, ensure_ascii=False)) > MAX_SUMMARY_CHARS:
-        errors.append(f"summary supera {MAX_SUMMARY_CHARS} caracteres")
+        elif source_turn_count is not None and turns["end"] > source_turn_count:
+            errors.append("covered_turns excede la cantidad de turnos de origen")
+
     if isinstance(summary.get("decisions"), list):
         for index, decision in enumerate(summary["decisions"]):
-            if not isinstance(decision, dict) or not all(isinstance(decision.get(k), str) and decision[k].strip() for k in ("topic", "status", "value")):
-                errors.append(f"decisions[{index}] requiere topic, status y value no vacíos")
+            if not isinstance(decision, dict) or not all(isinstance(decision.get(k), str) and decision[k].strip() for k in ("topic", "status", "value")) or set(decision) != {"topic", "status", "value"}:
+                errors.append(f"decisions[{index}] requiere únicamente topic, status y value no vacíos")
+
+    evidence = summary.get("evidence")
+    if not isinstance(evidence, list):
+        errors.append("evidence debe ser una lista")
+    else:
+        valid_evidence: set[tuple[str, str]] = set()
+        for index, item in enumerate(evidence):
+            if not isinstance(item, dict) or set(item) != {"field", "value", "source_turns"}:
+                errors.append(f"evidence[{index}] requiere únicamente field, value y source_turns")
+                continue
+            field = item.get("field")
+            value = item.get("value")
+            source_turns = item.get("source_turns")
+            if field not in CLAIM_FIELDS:
+                errors.append(f"evidence[{index}].field no es un campo de afirmación permitido")
+                continue
+            expected_type = dict if field == "decisions" else str
+            if not isinstance(value, expected_type) or (isinstance(value, str) and not value.strip()):
+                errors.append(f"evidence[{index}].value tiene un tipo o valor inválido para {field}")
+                continue
+            if field == "decisions" and (set(value) != {"topic", "status", "value"} or not all(isinstance(value.get(k), str) and value[k].strip() for k in ("topic", "status", "value"))):
+                errors.append(f"evidence[{index}].value debe ser una decisión válida")
+                continue
+            if not isinstance(source_turns, list) or not source_turns:
+                errors.append(f"evidence[{index}].source_turns debe ser una lista no vacía")
+                continue
+            bad_indices = [turn for turn in source_turns if not isinstance(turn, int) or isinstance(turn, bool) or turn < 1 or (source_turn_count is not None and turn > source_turn_count)]
+            if bad_indices:
+                errors.append(f"evidence[{index}].source_turns contiene índices fuera de rango o no enteros")
+                continue
+            valid_evidence.add((field, _canonical(value)))
+
+        # Every summary claim must have at least one exact evidence record.
+        for field in CLAIM_FIELDS:
+            claims = summary.get(field)
+            if not isinstance(claims, list):
+                continue
+            for index, claim in enumerate(claims):
+                if field == "decisions" and (not isinstance(claim, dict) or set(claim) != {"topic", "status", "value"}):
+                    continue  # The decision-shape error above is more specific.
+                if field != "decisions" and (not isinstance(claim, str) or not claim.strip()):
+                    continue
+                if (field, _canonical(claim)) not in valid_evidence:
+                    errors.append(f"falta evidencia para {field}[{index}]")
+
+    if len(json.dumps(summary, ensure_ascii=False)) > MAX_SUMMARY_CHARS:
+        errors.append(f"summary supera {MAX_SUMMARY_CHARS} caracteres")
     return errors
 
 
@@ -81,8 +136,9 @@ def evaluate_case(case: dict[str, Any], candidate: dict[str, Any] | None) -> dic
     if candidate is None:
         return {"id": case_id, "category": case["category"], "passed": False,
                 "checks": 0, "passed_checks": 0, "errors": ["falta resumen candidato"]}
+    source_turn_count = len(case.get("source_turns", []))
     summary = candidate.get("summary")
-    errors = validate_summary_shape(summary)
+    errors = validate_summary_shape(summary, source_turn_count)
     if candidate.get("id") != case_id:
         errors.append("id del candidato no coincide")
     if errors:
@@ -157,6 +213,7 @@ def evaluate(cases: list[dict[str, Any]], candidates: list[dict[str, Any]]) -> d
         "results": results,
         "limitations": [
             "Las comprobaciones son exactas y deterministas; no reconocen paráfrasis.",
+            "La evidencia solo registra procedencia declarada; no demuestra que el turno citado implique semánticamente la afirmación.",
             "Un pase no demuestra que el resumen sea semánticamente completo ni seguro.",
             "La revisión humana sigue siendo obligatoria antes de usar resúmenes en producción.",
         ],
