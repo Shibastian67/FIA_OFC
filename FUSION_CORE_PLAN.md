@@ -157,3 +157,5 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - Decisión técnica actual: **NO APTO PARA ACTIVACIÓN**. Se conserva el historial reciente y no se habilita resumen automático ni memoria persistente.
 - CI valida ahora la existencia y los avisos esenciales de auditoría, protocolo y puerta de preparación. Esto evita que documentación crítica desaparezca silenciosamente; no convierte sus juicios en verificación semántica automática.
 - No se generan resúmenes, no se realizan llamadas nuevas a Workers AI y no se cambia el Worker desplegado.
+
+- **CI final de auditoría/readiness:** run #168 (push) y #169 (pull request) terminaron con `success` en el HEAD `51ead26aad11a518db52f7ba7024ee167dd2f697`, con las 14 etapas aprobadas: https://github.com/Shibastian67/FIA_OFC/actions/runs/52173026298 y https://github.com/Shibastian67/FIA_OFC/actions/runs/52173033196. La ejecución #166 detectó una comprobación documental sensible a mayúsculas; se corrigió y los dos runs posteriores aprobaron.
