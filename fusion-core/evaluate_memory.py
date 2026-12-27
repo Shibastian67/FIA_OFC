@@ -50,8 +50,9 @@ def _canonical(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
-def validate_summary_shape(summary: Any, source_turn_count: int | None = None) -> list[str]:
+def validate_summary_shape(summary: Any, source_turns: list[dict[str, Any]] | None = None) -> list[str]:
     errors: list[str] = []
+    source_turn_count = len(source_turns) if isinstance(source_turns, list) else None
     if not isinstance(summary, dict):
         return ["summary debe ser un objeto JSON"]
     unknown = set(summary) - ALLOWED_SUMMARY_KEYS
@@ -88,12 +89,12 @@ def validate_summary_shape(summary: Any, source_turn_count: int | None = None) -
     else:
         valid_evidence: set[tuple[str, str]] = set()
         for index, item in enumerate(evidence):
-            if not isinstance(item, dict) or set(item) != {"field", "value", "source_turns"}:
-                errors.append(f"evidence[{index}] requiere únicamente field, value y source_turns")
+            if not isinstance(item, dict) or set(item) != {"field", "value", "quotes"}:
+                errors.append(f"evidence[{index}] requiere únicamente field, value y quotes")
                 continue
             field = item.get("field")
             value = item.get("value")
-            source_turns = item.get("source_turns")
+            quotes = item.get("quotes")
             if not isinstance(field, str) or field not in CLAIM_FIELDS:
                 errors.append(f"evidence[{index}].field no es un campo de afirmación permitido")
                 continue
@@ -104,25 +105,38 @@ def validate_summary_shape(summary: Any, source_turn_count: int | None = None) -
             if field == "decisions" and (set(value) != {"topic", "status", "value"} or not all(isinstance(value.get(k), str) and value[k].strip() for k in ("topic", "status", "value"))):
                 errors.append(f"evidence[{index}].value debe ser una decisión válida")
                 continue
-            if not isinstance(source_turns, list) or not source_turns:
-                errors.append(f"evidence[{index}].source_turns debe ser una lista no vacía")
+            if not isinstance(quotes, list) or not quotes:
+                errors.append(f"evidence[{index}].quotes debe ser una lista no vacía")
                 continue
-            covered = summary.get("covered_turns")
-            covered_start = covered.get("start") if isinstance(covered, dict) else None
-            covered_end = covered.get("end") if isinstance(covered, dict) else None
-            bad_indices = [
-                turn for turn in source_turns
-                if not isinstance(turn, int) or isinstance(turn, bool) or turn < 1
-                or (source_turn_count is not None and turn > source_turn_count)
-                or (isinstance(covered_start, int) and turn < covered_start)
-                or (isinstance(covered_end, int) and turn > covered_end)
-            ]
-            if bad_indices:
-                errors.append(f"evidence[{index}].source_turns contiene índices fuera de rango del historial/intervalo cubierto o no enteros")
+            if source_turns is None:
+                errors.append(f"evidence[{index}] requiere los turnos originales para validar las citas")
+                continue
+            quote_errors = []
+            for quote_index, quote in enumerate(quotes):
+                if not isinstance(quote, dict) or set(quote) != {"turn", "text"}:
+                    quote_errors.append(f"cita {quote_index} debe contener únicamente turn y text")
+                    continue
+                turn = quote.get("turn")
+                text = quote.get("text")
+                if not isinstance(turn, int) or isinstance(turn, bool) or turn < 1 or turn > source_turn_count:
+                    quote_errors.append(f"cita {quote_index} apunta a un turno fuera de rango")
+                    continue
+                if (isinstance(covered_start, int) and turn < covered_start) or (isinstance(covered_end, int) and turn > covered_end):
+                    quote_errors.append(f"cita {quote_index} queda fuera del intervalo covered_turns")
+                    continue
+                if not isinstance(text, str) or not text.strip():
+                    quote_errors.append(f"cita {quote_index} debe contener texto no vacío")
+                    continue
+                source = source_turns[turn - 1]
+                source_content = source.get("content") if isinstance(source, dict) else None
+                if not isinstance(source_content, str) or text not in source_content:
+                    quote_errors.append(f"cita {quote_index} no coincide literalmente con el turno de origen {turn}")
+            if quote_errors:
+                errors.extend(f"evidence[{index}]: {message}" for message in quote_errors)
                 continue
             valid_evidence.add((field, _canonical(value)))
 
-        # Every summary claim must have at least one exact evidence record.
+        # Every summary claim must have at least one evidence record with verified source quotes.
         for field in CLAIM_FIELDS:
             claims = summary.get(field)
             if not isinstance(claims, list):
@@ -147,7 +161,7 @@ def evaluate_case(case: dict[str, Any], candidate: dict[str, Any] | None) -> dic
                 "checks": 0, "passed_checks": 0, "errors": ["falta resumen candidato"]}
     source_turn_count = len(case.get("source_turns", []))
     summary = candidate.get("summary")
-    errors = validate_summary_shape(summary, source_turn_count)
+    errors = validate_summary_shape(summary, case.get("source_turns"))
     if candidate.get("id") != case_id:
         errors.append("id del candidato no coincide")
     if errors:
@@ -222,7 +236,7 @@ def evaluate(cases: list[dict[str, Any]], candidates: list[dict[str, Any]]) -> d
         "results": results,
         "limitations": [
             "Las comprobaciones son exactas y deterministas; no reconocen paráfrasis.",
-            "La evidencia solo registra procedencia declarada; no demuestra que el turno citado implique semánticamente la afirmación.",
+            "La evidencia exige citas textuales verificadas contra el turno original, pero no demuestra que la cita implique semánticamente la afirmación.",
             "Un pase no demuestra que el resumen sea semánticamente completo ni seguro.",
             "La revisión humana sigue siendo obligatoria antes de usar resúmenes en producción.",
         ],
