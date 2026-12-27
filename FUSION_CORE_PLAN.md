@@ -159,3 +159,11 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - No se generan resúmenes, no se realizan llamadas nuevas a Workers AI y no se cambia el Worker desplegado.
 
 - **CI final de auditoría/readiness:** run #168 (push) y #169 (pull request) terminaron con `success` en el HEAD `51ead26aad11a518db52f7ba7024ee167dd2f697`, con las 14 etapas aprobadas: https://github.com/Shibastian67/FIA_OFC/actions/runs/52173026298 y https://github.com/Shibastian67/FIA_OFC/actions/runs/52173033196. La ejecución #166 detectó una comprobación documental sensible a mayúsculas; se corrigió y los dos runs posteriores aprobaron.
+## Verificación final del exportador ciego — 27 de diciembre de 2026
+
+- Se corrigió la serialización del paquete: ahora cada registro se escribe como JSON válido separado por un salto de línea real, no como los caracteres literales \\n.
+- `test_prepare_blind_review.py` comprueba JSONL parseable, rechazo de sobrescritura y generación de exactamente 10 filas ciegas a partir del banco congelado real.
+- La CI de pull request #189 terminó con `success` sobre el commit `900646b2c96398b6b49e07984b089b697734d3cd`; las 15 etapas quedaron aprobadas, incluida la nueva suite de exportación ciega: https://github.com/Shibastian67/FIA_OFC/actions/runs/52173726679.
+- La CI #181 también confirmó las 15 etapas antes de la corrección adicional del escritor; la verificación vigente es #189.
+- Esto valida el generador y su formato, no la exactitud semántica de las etiquetas. G1 sigue bloqueada hasta que una persona independiente revise los 10 casos y se adjudiquen discrepancias.
+- Se mantiene la decisión: no activar resúmenes, no guardar memoria persistente y no desplegar cambios de esta rama.
