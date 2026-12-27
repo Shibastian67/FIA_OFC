@@ -39,6 +39,7 @@ test("health permanece pending cuando la activación está apagada", async () =>
   const payload = await response.json();
   assert.equal(payload.status, "pending");
   assert.equal(payload.engine, "Fusion Core");
+  assert.equal(payload.detail, "El servidor y el adaptador están configurados; la inferencia permanece desactivada hasta la activación manual.");
 });
 
 test("rechaza orígenes no autorizados", async () => {
