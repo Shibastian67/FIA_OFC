@@ -2,7 +2,7 @@ const ALLOWED_ORIGIN = "https://shibastian67.github.io";
 const BASE_MODEL = "@cf/mistral/mistral-7b-instruct-v0.2-lora";
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 10000;
-const MAX_TOTAL_CHARS = 30000;
+const MAX_INPUT_CHARS = 200000;
 // Character budget, not a tokenizer-derived token budget. Includes the injected prompt.
 const MAX_CONTEXT_CHARS = 18000;
 const MAX_OUTPUT_TOKENS = 256;
@@ -168,7 +168,7 @@ export default {
       return json({ error: "Acceso no autorizado." }, 401);
 
     const contentLength = Number(request.headers.get("Content-Length") || 0);
-    if (contentLength > 40000)
+    if (contentLength > 220000)
       return json({ error: "La solicitud supera el tamaño permitido." }, 413);
 
     let body;
@@ -200,7 +200,7 @@ export default {
       messages.push({ role: item.role, content: item.content });
     }
 
-    if (totalChars > MAX_TOTAL_CHARS)
+    if (totalChars > MAX_INPUT_CHARS)
       return json({ error: "La conversación supera el tamaño permitido." }, 413);
 
     // The request must end with the current user turn.
