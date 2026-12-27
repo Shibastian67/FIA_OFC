@@ -122,3 +122,18 @@ Fusion Core solo se marcará como operativo cuando el modelo personalizado esté
 - **Pendiente:** ejecutar entrenamiento real en GPU gratuita, completar y verificar la carga de los assets, configurar `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`, revisar plan/Neuron usage y recibir autorización antes de activar una sola inferencia.
 
 - **CI actualizado:** el commit de documentación `c1a776662987cd860519b15bd48afed3e08ea33e` ya cuenta con el run #18 exitoso. Las pruebas automatizadas están aprobadas; la creación del adaptador LoRA sigue pendiente de una sesión real de GPU gratuita en Colab.
+
+
+## Corrección de estado verificado — 27 de diciembre de 2026
+
+Las notas históricas del 23 de diciembre describen una etapa anterior y no representan el estado actual. Esta sección prevalece cuando exista contradicción:
+
+- **Adaptador:** el LoRA sí fue entrenado y registrado. ID: `a2825e44-e1da-48a5-8f36-fe17e74b6e8d`, basado en `mistralai/Mistral-7B-Instruct-v0.2`. El modelo de inferencia configurado es `@cf/mistral/mistral-7b-instruct-v0.2-lora`.
+- **Dataset de entrenamiento:** 82 ejemplos en español (74 train / 8 validation). El entrenamiento terminó con 18/18 pasos; train loss 2.40338 y eval loss 1.68212. Estos resultados no demuestran razonamiento general avanzado.
+- **Cloudflare:** el Worker `fusion-ia-server` tiene los bindings `AI`, `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`; `FUSION_AI_ENABLED` está establecido en `true`. El Worker activo se verificó sincronizado byte por byte con `fusion-core/worker.js` en GitHub.
+- **Inferencia:** se confirmó al menos una solicitud real exitosa después de activar el motor. El endpoint de salud por sí solo no prueba inferencia.
+- **CI:** el último run conocido exitoso antes de V1.1 fue el run 45. Las pruebas unitarias usan un mock de `AI.run`; no evalúan calidad del modelo real.
+- **Seguridad:** no se ha confirmado que la clave `FUSION_CLIENT_KEY` haya sido rotada tras su exposición anterior. No debe copiarse a código, logs ni conversaciones.
+- **Producción:** esta rama de V1.1 no despliega ni modifica Cloudflare. Cualquier despliegue requiere revisión y autorización explícita.
+
+La auditoría del 27 de diciembre identificó que el Worker no preservaba metadatos de uso ni el motivo real de finalización del proveedor, devolvía `finish_reason: "stop"` de forma fija y carecía de medición explícita de latencia. La fase de observabilidad añade tiempos de `AI.run`, duración total del Worker e identificadores de correlación; estos datos miden tiempo transcurrido, no calidad ni tokens consumidos.
