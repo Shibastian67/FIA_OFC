@@ -38,8 +38,25 @@ function corsHeaders() {
   };
 }
 
-function json(data, status = 200) {
-  return Response.json(data, { status, headers: corsHeaders() });
+function json(data, status = 200, extraHeaders = {}) {
+  return Response.json(data, {
+    status,
+    headers: { ...corsHeaders(), ...extraHeaders },
+  });
+}
+
+function diagnosticHeaders(requestId, inferenceMs, totalMs) {
+  const serverTiming = [];
+  if (Number.isFinite(inferenceMs)) {
+    serverTiming.push(`inference;dur=${inferenceMs.toFixed(1)}`);
+  }
+  if (Number.isFinite(totalMs)) {
+    serverTiming.push(`total;dur=${totalMs.toFixed(1)}`);
+  }
+  return {
+    "X-Fusion-Request-Id": requestId,
+    ...(serverTiming.length ? { "Server-Timing": serverTiming.join(", ") } : {}),
+  };
 }
 
 async function safeEqual(left, right) {
@@ -163,37 +180,60 @@ export default {
     };
 
     const maxTokens = Math.min(preset.max_tokens, MAX_OUTPUT_TOKENS);
+    const requestId = crypto.randomUUID();
+    const requestStartedAt = performance.now();
+    let inferenceMs = null;
     try {
+      const inferenceStartedAt = performance.now();
       const result = await env.AI.run(BASE_MODEL, {
         messages: conversation,
         max_tokens: maxTokens,
         temperature: 0.7,
         lora: env.FUSION_LORA_ID,
       });
+      inferenceMs = performance.now() - inferenceStartedAt;
 
       const answer = typeof result?.response === "string"
         ? result.response
         : typeof result?.result === "string" ? result.result : "";
 
-      if (!answer.trim())
-        return json({ error: "Fusion Core no devolvió una respuesta válida." }, 502);
+      const totalMs = performance.now() - requestStartedAt;
+      const headers = diagnosticHeaders(requestId, inferenceMs, totalMs);
+      if (!answer.trim()) {
+        return json({
+          error: "Fusion Core no devolvió una respuesta válida.",
+          request_id: requestId,
+          timing_ms: { inference: inferenceMs, total: Number(totalMs.toFixed(1)) },
+        }, 502, headers);
+      }
 
       return json({
-        id: "fusion-core-" + crypto.randomUUID(),
+        id: "fusion-core-" + requestId,
         object: "chat.completion",
         model: "fusion-core-custom-lora",
         effort,
+        request_id: requestId,
+        timing_ms: {
+          inference: Number(inferenceMs.toFixed(1)),
+          total: Number(totalMs.toFixed(1)),
+        },
         choices: [{
           index: 0,
           message: { role: "assistant", content: answer.trim() },
           finish_reason: "stop",
         }],
-      });
+      }, 200, headers);
     } catch {
+      const totalMs = performance.now() - requestStartedAt;
       return json({
         error: "No se pudo ejecutar el adaptador personalizado de Fusion Core.",
         detail: "Comprueba que el ID LoRA sea válido y compatible con el modelo base.",
-      }, 502);
+        request_id: requestId,
+        timing_ms: {
+          inference: Number.isFinite(inferenceMs) ? Number(inferenceMs.toFixed(1)) : null,
+          total: Number(totalMs.toFixed(1)),
+        },
+      }, 502, diagnosticHeaders(requestId, inferenceMs, totalMs));
     }
   },
 };
