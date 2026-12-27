@@ -52,6 +52,10 @@ jobs:
         working-directory: fusion-core
         run: node --test test_worker.mjs
 
+      - name: Smoke test deployed CORS and health endpoint
+        working-directory: fusion-core
+        run: node smoke_health.mjs
+
       - name: Validate notebook and JSONL datasets
         working-directory: fusion-core
         run: |
