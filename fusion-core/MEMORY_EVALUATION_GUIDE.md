@@ -51,7 +51,7 @@ El informe se crea de forma exclusiva: si el destino ya existe, la herramienta s
 - Los valores exactos, decisiones y frases de control se comparan literalmente (sin distinguir mayúsculas/minúsculas en las comprobaciones de texto).
 - Un candidato ausente, un ID desconocido/duplicado, un esquema inválido, una cadena prohibida, evidencia ausente, citas inventadas o índices fuera de rango falla.
 - La comparación de evidencia es exacta y estructural; no acepta paráfrasis.
-- Un pase solo demuestra que el candidato cumple las comprobaciones codificadas. No demuestra que no haya alucinaciones semánticas ni omisiones que el fixture no haya anticipado.
+- El informe incluye `semantic_review_required: true` para impedir que un pase se interprete como aprobación semántica. Un pase solo demuestra que el candidato cumple las comprobaciones codificadas. No demuestra que no haya alucinaciones semánticas ni omisiones que el fixture no haya anticipado.
 - No hay generación automática, evaluación por otro modelo ni comparación A/B en esta fase.
 - La revisión humana del resumen y del historial de origen sigue siendo obligatoria.
 - Los fixtures actuales son una primera batería pequeña, no un benchmark representativo ni una certificación de seguridad.
