@@ -29,7 +29,7 @@ El objeto exige los campos `entities`, `decisions`, `constraints`, `open_tasks`,
 
 - El campo de evidencia corresponde a una categoría de afirmación permitida.
 - El valor de evidencia coincide exactamente con una afirmación incluida en el resumen.
-- Cada referencia apunta a un índice de turno entero, positivo y existente en el caso.
+- Cada referencia apunta a un índice de turno entero, positivo y existente en el caso, además de quedar dentro del intervalo `covered_turns`.
 - El intervalo `covered_turns` no puede superar el historial de origen.
 
 **Límite importante:** el evaluador verifica la estructura y la procedencia declarada, no demuestra que el turno citado implique semánticamente la afirmación. Un modelo podría citar un turno irrelevante. Para detectar eso hace falta una etapa semántica adicional y revisión humana; no se debe presentar esta fase como detector completo de alucinaciones.
