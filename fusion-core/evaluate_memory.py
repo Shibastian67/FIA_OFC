@@ -94,7 +94,7 @@ def validate_summary_shape(summary: Any, source_turn_count: int | None = None) -
             field = item.get("field")
             value = item.get("value")
             source_turns = item.get("source_turns")
-            if field not in CLAIM_FIELDS:
+            if not isinstance(field, str) or field not in CLAIM_FIELDS:
                 errors.append(f"evidence[{index}].field no es un campo de afirmación permitido")
                 continue
             expected_type = dict if field == "decisions" else str
@@ -107,9 +107,18 @@ def validate_summary_shape(summary: Any, source_turn_count: int | None = None) -
             if not isinstance(source_turns, list) or not source_turns:
                 errors.append(f"evidence[{index}].source_turns debe ser una lista no vacía")
                 continue
-            bad_indices = [turn for turn in source_turns if not isinstance(turn, int) or isinstance(turn, bool) or turn < 1 or (source_turn_count is not None and turn > source_turn_count)]
+            covered = summary.get("covered_turns")
+            covered_start = covered.get("start") if isinstance(covered, dict) else None
+            covered_end = covered.get("end") if isinstance(covered, dict) else None
+            bad_indices = [
+                turn for turn in source_turns
+                if not isinstance(turn, int) or isinstance(turn, bool) or turn < 1
+                or (source_turn_count is not None and turn > source_turn_count)
+                or (isinstance(covered_start, int) and turn < covered_start)
+                or (isinstance(covered_end, int) and turn > covered_end)
+            ]
             if bad_indices:
-                errors.append(f"evidence[{index}].source_turns contiene índices fuera de rango o no enteros")
+                errors.append(f"evidence[{index}].source_turns contiene índices fuera del historial/intervalo cubierto o no enteros")
                 continue
             valid_evidence.add((field, _canonical(value)))
 
