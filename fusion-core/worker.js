@@ -79,7 +79,7 @@ export default {
         },
         detail: ready(env)
           ? "El motor personalizado está configurado."
-          : "Fusion Core está protegido y espera el adaptador LoRA, la clave privada y la activación manual.",
+          : "El servidor y el adaptador están configurados; la inferencia permanece desactivada hasta la activación manual.",
       });
     }
 
