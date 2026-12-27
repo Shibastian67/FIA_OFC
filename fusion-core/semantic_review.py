@@ -110,7 +110,11 @@ def evaluate(cases: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> dict
     for case in cases:
         validate_case(case)
     case_ids = [case["id"] for case in cases]
+    if any(not isinstance(review, dict) for review in reviews):
+        raise ValueError("cada revisión debe ser un objeto")
     review_ids = [review.get("id") for review in reviews]
+    if any(not isinstance(review_id, str) or not review_id.strip() for review_id in review_ids):
+        raise ValueError("cada revisión requiere un id de texto no vacío")
     if len(case_ids) != len(set(case_ids)):
         raise ValueError("hay IDs de fixtures duplicados")
     if len(review_ids) != len(set(review_ids)):
