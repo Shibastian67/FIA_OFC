@@ -40,7 +40,7 @@ jobs:
 
       - name: Compile Python files
         working-directory: fusion-core
-        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py evaluate_memory.py test_memory_evaluator.py semantic_review.py test_semantic_review.py
+        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py evaluate_memory.py test_memory_evaluator.py semantic_review.py test_semantic_review.py prepare_blind_review.py test_prepare_blind_review.py
 
       - name: Run evaluator unit tests
         working-directory: fusion-core
@@ -53,6 +53,10 @@ jobs:
       - name: Run semantic review unit tests
         working-directory: fusion-core
         run: python -m unittest -v test_semantic_review.py
+
+      - name: Run blind review packet tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_prepare_blind_review.py
 
       - name: Check Worker syntax
         working-directory: fusion-core
