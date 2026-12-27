@@ -316,3 +316,42 @@ test("conserva un único mensaje actual de hasta el máximo permitido", async ()
   assert.equal(calledMessages.length, 1);
   assert.ok(calledMessages[0].content.endsWith("X".repeat(10000)));
 });
+
+
+test("acepta el máximo de historial de entrada y reduce el contexto antes de inferir", async () => {
+  let calledMessages;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async (_model, options) => {
+        calledMessages = options.messages;
+        return { response: "Historial reducido." };
+      },
+    },
+  };
+  const messages = [{ role: "assistant", content: "Z".repeat(10000) }];
+  for (let index = 0; index < 9; index++) {
+    messages.push({ role: "user", content: String(index).repeat(10000) });
+    messages.push({ role: "assistant", content: "A".repeat(10000) });
+  }
+  messages.push({ role: "user", content: "Pregunta actual" });
+
+  assert.equal(messages.length, 20);
+  assert.equal(messages.reduce((sum, item) => sum + item.content.length, 0), 190000 + "Pregunta actual".length);
+
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages },
+    }),
+    env,
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(calledMessages.length, 1);
+  assert.ok(calledMessages[0].content.startsWith("Eres Fusion Core"));
+  assert.ok(calledMessages[0].content.endsWith("Pregunta actual"));
+});
