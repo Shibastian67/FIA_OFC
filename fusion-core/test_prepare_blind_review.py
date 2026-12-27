@@ -38,7 +38,7 @@ class BlindReviewPacketTests(unittest.TestCase):
     def test_invalid_source_role_is_rejected(self):
         row = self.fixture()
         row["source_turns"][0]["role"] = "unknown"
-        with self.assertRaisesRegex(ValueError, "turnos"):
+        with self.assertRaisesRegex(ValueError, "rol inválido"):
             build_packet([row])
 
 
