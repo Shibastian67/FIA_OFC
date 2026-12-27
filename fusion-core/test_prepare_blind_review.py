@@ -41,10 +41,10 @@ class BlindReviewPacketTests(unittest.TestCase):
         packet = build_packet([self.fixture()])
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "packet.jsonl"
-            output.write_text("keep this\\n", encoding="utf-8")
+            output.write_text("keep this\n", encoding="utf-8")
             with self.assertRaises(FileExistsError):
                 write_packet(packet, output)
-            self.assertEqual(output.read_text(encoding="utf-8"), "keep this\\n")
+            self.assertEqual(output.read_text(encoding="utf-8"), "keep this\n")
 
     def test_duplicate_ids_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicado"):
