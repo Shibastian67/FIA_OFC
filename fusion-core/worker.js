@@ -3,6 +3,8 @@ const BASE_MODEL = "@cf/mistral/mistral-7b-instruct-v0.2-lora";
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 10000;
 const MAX_TOTAL_CHARS = 30000;
+// Character budget, not a tokenizer-derived token budget. Includes the injected prompt.
+const MAX_CONTEXT_CHARS = 18000;
 const MAX_OUTPUT_TOKENS = 256;
 
 const SYSTEM_PROMPT = (
@@ -87,6 +89,41 @@ function ready(env) {
     !!env.AI;
 }
 
+function selectRecentContext(messages, preset) {
+  // Each user message begins a turn; following assistant messages belong to it.
+  // Keep a contiguous suffix of complete turns so old context is never cut mid-turn.
+  const firstUserIndex = messages.findIndex(item => item.role === "user");
+  const turns = [];
+  for (const message of messages.slice(firstUserIndex)) {
+    if (message.role === "user") turns.push([message]);
+    else if (turns.length) turns[turns.length - 1].push(message);
+  }
+
+  const injectedPrefix = SYSTEM_PROMPT + "\n\n" + preset.instruction + "\n\n";
+  let usedChars = injectedPrefix.length;
+  const retainedTurns = [];
+
+  for (let index = turns.length - 1; index >= 0; index--) {
+    const turnChars = turns[index].reduce((sum, item) => sum + item.content.length, 0);
+    if (usedChars + turnChars > MAX_CONTEXT_CHARS) break;
+    retainedTurns.unshift(turns[index]);
+    usedChars += turnChars;
+  }
+
+  if (!retainedTurns.length) return null;
+
+  const conversation = retainedTurns.flat().map(item => ({ ...item }));
+  conversation[0] = {
+    role: "user",
+    content: injectedPrefix + conversation[0].content,
+  };
+  return {
+    messages: conversation,
+    chars: usedChars,
+    droppedMessages: messages.length - conversation.length,
+  };
+}
+
 function readinessDetail(env) {
   if (!env.AI) return "Falta configurar el binding de Workers AI.";
   if (!env.FUSION_LORA_ID) return "Falta configurar el identificador del adaptador LoRA.";
@@ -166,19 +203,17 @@ export default {
     if (totalChars > MAX_TOTAL_CHARS)
       return json({ error: "La conversación supera el tamaño permitido." }, 413);
 
-    // Mistral v0.2 only accepts user/assistant roles in the training chat template.
-    // Remove a truncated leading assistant turn so the template starts with a user.
-    const firstUserIndex = messages.findIndex(item => item.role === "user");
-    if (firstUserIndex < 0)
+    // The request must end with the current user turn.
+    if (!messages.some(item => item.role === "user"))
       return json({ error: "La conversación debe incluir al menos un mensaje del usuario." }, 400);
+    if (messages[messages.length - 1].role !== "user")
+      return json({ error: "El último mensaje debe ser del usuario." }, 400);
 
-    const conversation = messages.slice(firstUserIndex);
     const preset = EFFORT_PRESETS[effort];
-    const firstUser = conversation.findIndex(item => item.role === "user");
-    conversation[firstUser] = {
-      role: "user",
-      content: SYSTEM_PROMPT + "\n\n" + preset.instruction + "\n\n" + conversation[firstUser].content,
-    };
+    const context = selectRecentContext(messages, preset);
+    if (!context)
+      return json({ error: "El mensaje actual supera el presupuesto de contexto permitido." }, 413);
+    const conversation = context.messages;
 
     const maxTokens = Math.min(preset.max_tokens, MAX_OUTPUT_TOKENS);
     const requestId = crypto.randomUUID();
