@@ -167,3 +167,8 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - La CI #181 también confirmó las 15 etapas antes de la corrección adicional del escritor; la verificación vigente es #189.
 - Esto valida el generador y su formato, no la exactitud semántica de las etiquetas. G1 sigue bloqueada hasta que una persona independiente revise los 10 casos y se adjudiquen discrepancias.
 - Se mantiene la decisión: no activar resúmenes, no guardar memoria persistente y no desplegar cambios de esta rama.
+## Paquete ciego listo para compartir — 27 de diciembre de 2026
+
+- Se generó y añadió `fusion-core/blind_review_packet.jsonl` con 10 filas JSONL, sin etiquetas de referencia, categorías, racionales ni evidencias preseleccionadas. Esto permite que una persona revisora lo abra desde GitHub sin ejecutar Python.
+- `BLIND_REVIEW_GUIDE.md` ahora explica cómo compartir el paquete y cómo completar la revisión. Se añadió una prueba que compara el paquete comprometido con los fixtures actuales para detectar desfases.
+- La validación de este último cambio está pendiente de CI. La puerta G1 no cambia: sigue requiriendo revisión real por una segunda persona y adjudicación de discrepancias.
