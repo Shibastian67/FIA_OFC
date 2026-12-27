@@ -161,6 +161,14 @@ test("adapta el prompt a roles user/assistant y conserva el formato de entrenami
   assert.ok(Number.isFinite(payload.timing_ms.inference));
   assert.ok(Number.isFinite(payload.timing_ms.total));
   assert.ok(payload.timing_ms.total >= payload.timing_ms.inference);
+  assert.deepEqual(payload.context, {
+    input_messages: 4,
+    retained_messages: 3,
+    dropped_messages: 1,
+    content_characters: payload.context.content_characters,
+    character_budget: 18000,
+  });
+  assert.ok(payload.context.content_characters > 0);
   assert.equal(response.headers.get("X-Fusion-Request-Id"), payload.request_id);
   assert.equal(response.headers.get("Access-Control-Expose-Headers"), "X-Fusion-Request-Id, Server-Timing");
   assert.match(response.headers.get("Server-Timing") || "", /inference;dur=/);
