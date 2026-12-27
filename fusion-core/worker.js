@@ -103,7 +103,7 @@ async function readJsonBody(request) {
       if (done) break;
       totalBytes += value.byteLength;
       if (totalBytes > MAX_BODY_BYTES) {
-        await reader.cancel();
+        await reader.cancel().catch(() => {});
         return { ok: false, status: 413 };
       }
       chunks.push(value);
