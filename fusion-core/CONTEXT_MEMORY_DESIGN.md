@@ -33,9 +33,9 @@ El resumen debe separar, como mínimo:
 - exact_values: valores exactos que no deben parafrasearse (IDs, nombres de ramas, versiones, rutas y cifras).
 - uncertainties: datos incompletos, contradictorios o inferidos; nunca convertir inferencias en hechos.
 - covered_turns: rango de turnos de origen.
-- evidence: para cada afirmación, registrar el campo, el valor exacto y uno o más índices de turnos de origen que supuestamente la sustentan. Los índices son relativos al historial de entrada y comienzan en 1.
+- evidence: para cada afirmación, registrar el campo, el valor exacto y una o más citas literales con índice de turno. Cada cita debe ser un fragmento exacto del contenido original; los índices comienzan en 1.
 
-Cada entrada debe conservar una referencia a los turnos que la sustentan. La evidencia debe viajar junto al resumen y no puede apuntar fuera del historial disponible. No inferir atributos personales sensibles ni guardar secretos, credenciales o datos de autenticación. Las solicitudes de borrado o corrección deben prevalecer sobre resúmenes anteriores.
+Cada entrada debe conservar una referencia a los turnos que la sustentan. La evidencia debe viajar junto al resumen, no puede apuntar fuera del historial disponible y debe conservar el fragmento literal que se utilizó como respaldo. No inferir atributos personales sensibles ni guardar secretos, credenciales o datos de autenticación. Las solicitudes de borrado o corrección deben prevalecer sobre resúmenes anteriores.
 
 ## 4. Riesgos y mitigaciones
 
@@ -73,4 +73,4 @@ El Worker actual solo mantiene un sufijo de turnos completos bajo un presupuesto
 
 Se añadió `memory_eval_cases.jsonl` con 10 fixtures para valores exactos, cambios de decisión, negaciones, restricciones, incertidumbre, tareas abiertas, inyección de instrucciones, contenido multilingüe y exclusión de un canario de secreto. `evaluate_memory.py` valida resúmenes candidatos estructurados; `test_memory_evaluator.py` cubre fallos del propio evaluador y `MEMORY_EVALUATION_GUIDE.md` documenta el uso.
 
-El evaluador es deliberadamente determinista y estricto: compara campos y valores esperados, exige evidencia exacta para cada afirmación y rechaza índices de turnos inexistentes. No intenta decidir equivalencia semántica ni acepta paráfrasis. La procedencia es declarada por el candidato: el validador no demuestra que el turno citado implique realmente la afirmación. Un resultado perfecto es solo un filtro inicial; no autoriza activar resúmenes automáticos. Los fixtures no se incluyen en entrenamiento. La siguiente fase debe ampliar los casos, hacer revisión humana independiente y probar candidatos reales sin enviar datos sensibles ni escribir memoria persistente.
+El evaluador es deliberadamente determinista y estricto: compara campos y valores esperados, exige evidencia para cada afirmación, comprueba que las citas sean fragmentos literales de los turnos originales y rechaza índices inexistentes. No decide si una cita implica semánticamente la afirmación: una cita real puede ser irrelevante o contradecir el resumen. Por tanto, esta comprobación mejora la trazabilidad textual, pero no sustituye la revisión semántica humana. Un resultado perfecto es solo un filtro inicial; no autoriza activar resúmenes automáticos. Los fixtures no se incluyen en entrenamiento. La siguiente fase debe ampliar los casos, hacer revisión humana independiente y probar candidatos reales sin enviar datos sensibles ni escribir memoria persistente.
