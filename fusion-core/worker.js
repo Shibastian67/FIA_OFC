@@ -42,12 +42,23 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: corsHeaders() });
 }
 
-function safeEqual(left, right) {
-  const a = new TextEncoder().encode(String(left));
-  const b = new TextEncoder().encode(String(right));
-  if (a.length !== b.length) return false;
+async function safeEqual(left, right) {
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(String(left))),
+    crypto.subtle.digest("SHA-256", encoder.encode(String(right))),
+  ]);
+
+  // Cloudflare Workers provides timingSafeEqual. The fixed-size fallback keeps
+  // the Node.js unit tests portable without comparing variable-length secrets.
+  if (typeof crypto.subtle.timingSafeEqual === "function") {
+    return crypto.subtle.timingSafeEqual(a, b);
+  }
+
+  const x = new Uint8Array(a);
+  const y = new Uint8Array(b);
   let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
   return diff === 0;
 }
 
@@ -98,7 +109,7 @@ export default {
       return json({ error: "Fusion Core todavía no está activado. No se ha ejecutado ninguna inferencia." }, 503);
 
     const authorization = request.headers.get("Authorization") || "";
-    if (!safeEqual(authorization, "Bearer " + env.FUSION_CLIENT_KEY))
+    if (!(await safeEqual(authorization, "Bearer " + env.FUSION_CLIENT_KEY)))
       return json({ error: "Acceso no autorizado." }, 401);
 
     const contentLength = Number(request.headers.get("Content-Length") || 0);
