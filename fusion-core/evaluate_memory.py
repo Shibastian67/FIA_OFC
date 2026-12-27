@@ -118,7 +118,7 @@ def validate_summary_shape(summary: Any, source_turn_count: int | None = None) -
                 or (isinstance(covered_end, int) and turn > covered_end)
             ]
             if bad_indices:
-                errors.append(f"evidence[{index}].source_turns contiene índices fuera del historial/intervalo cubierto o no enteros")
+                errors.append(f"evidence[{index}].source_turns contiene índices fuera de rango del historial/intervalo cubierto o no enteros")
                 continue
             valid_evidence.add((field, _canonical(value)))
 
