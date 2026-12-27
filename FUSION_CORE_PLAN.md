@@ -137,3 +137,14 @@ Las notas históricas del 23 de diciembre describen una etapa anterior y no repr
 - **Producción:** esta rama de V1.1 no despliega ni modifica Cloudflare. Cualquier despliegue requiere revisión y autorización explícita.
 
 La auditoría del 27 de diciembre identificó que el Worker no preservaba metadatos de uso ni el motivo real de finalización del proveedor, devolvía `finish_reason: "stop"` de forma fija y carecía de medición explícita de latencia. La fase de observabilidad añade tiempos de `AI.run`, duración total del Worker e identificadores de correlación; estos datos miden tiempo transcurrido, no calidad ni tokens consumidos.
+
+## Revisión semántica independiente — 27 de diciembre de 2026
+
+- Se añadió `fusion-core/semantic_review_cases.jsonl` con 10 fixtures congelados: apoyo directo, negación, decisión superada, falta de confirmación, atribución errónea al usuario, condición futura, ambigüedad, corrección de error, instrucción hostil citada y preferencia negada.
+- Se añadió `semantic_review.py`, que valida el formato de una revisión humana, las cuatro etiquetas permitidas (`supported`, `contradicted`, `insufficient_context`, `ambiguous`), IDs, razones y citas exactas con índices de turno.
+- Se añadió `test_semantic_review.py` con pruebas de etiquetas, citas inventadas, índices fuera de rango, IDs duplicados/desconocidos, campos extra, atribución por rol y validación de los 10 fixtures.
+- Se añadió `SEMANTIC_REVIEW_PROTOCOL.md` con una rúbrica conservadora: revisar todos los turnos, distinguir roles, detectar negaciones y condiciones, respetar correcciones posteriores y no convertir preguntas o texto citado en hechos/instrucciones.
+- CI ahora compila el nuevo validador, ejecuta su suite y valida el banco semántico.
+- **Límite explícito:** el programa no decide si una afirmación está implicada por el contexto. Compara una revisión humana con etiquetas de referencia congeladas y verifica procedencia textual; no es un juez semántico automático.
+- **Validación pendiente:** los commits creados mediante la integración de GitHub no generaron un workflow run visible al consultar Actions. No se declara CI aprobada para esta fase hasta que exista un run exitoso sobre el commit actual. La descarga externa desde el entorno local de trabajo tampoco estuvo disponible, por lo que no se afirma una ejecución local de estas pruebas.
+- **Estado operativo:** no se generaron resúmenes, no se activó memoria persistente, no se llamó a Workers AI y no se modificó ni desplegó Cloudflare. El PR continúa como borrador y la rama `main` permanece intacta.
