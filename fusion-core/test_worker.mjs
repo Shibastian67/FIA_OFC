@@ -157,6 +157,13 @@ test("adapta el prompt a roles user/assistant y conserva el formato de entrenami
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.choices[0].message.content, "Respuesta controlada para la prueba.");
+  assert.match(payload.request_id, /^[0-9a-f-]{36}$/i);
+  assert.ok(Number.isFinite(payload.timing_ms.inference));
+  assert.ok(Number.isFinite(payload.timing_ms.total));
+  assert.ok(payload.timing_ms.total >= payload.timing_ms.inference);
+  assert.equal(response.headers.get("X-Fusion-Request-Id"), payload.request_id);
+  assert.match(response.headers.get("Server-Timing") || "", /inference;dur=/);
+  assert.match(response.headers.get("Server-Timing") || "", /total;dur=/);
   assert.equal(calledModel, "@cf/mistral/mistral-7b-instruct-v0.2-lora");
   assert.equal(calledOptions.lora, "test-finetune");
   assert.equal(calledOptions.max_tokens, 256);
@@ -184,4 +191,34 @@ test("rechaza conversaciones sin mensajes del usuario", async () => {
     env,
   );
   assert.equal(response.status, 400);
+});
+
+
+test("los errores de inferencia incluyen correlación y métricas sin filtrar el error del proveedor", async () => {
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async () => {
+        throw new Error("provider-internal-secret-detail");
+      },
+    },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "user", content: "Hola" }] },
+    }),
+    env,
+  );
+
+  assert.equal(response.status, 502);
+  const payload = await response.json();
+  assert.match(payload.request_id, /^[0-9a-f-]{36}$/i);
+  assert.equal(payload.timing_ms.inference, null);
+  assert.ok(Number.isFinite(payload.timing_ms.total));
+  assert.equal(response.headers.get("X-Fusion-Request-Id"), payload.request_id);
+  assert.doesNotMatch(JSON.stringify(payload), /provider-internal-secret-detail/);
 });
