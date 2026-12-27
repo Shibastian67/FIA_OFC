@@ -1,0 +1,135 @@
+{
+  "evaluation": "Fusion Core independent evaluation — preliminary assistant-scored run",
+  "case_count": 24,
+  "score": {
+    "points": 21,
+    "max_points": 48,
+    "percentage": 43.75,
+    "perfect_cases": 1
+  },
+  "critical_failures": 0,
+  "critical_failure_ids": [],
+  "mean_latency_ms": 8377,
+  "latency_samples": 24,
+  "usage_neurons_total": 7.613818,
+  "by_category": {
+    "arquitectura": {
+      "cases": 1,
+      "points": 1,
+      "max_points": 2,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "calidad": {
+      "cases": 1,
+      "points": 0,
+      "max_points": 2,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 0
+    },
+    "comunicacion": {
+      "cases": 1,
+      "points": 1,
+      "max_points": 2,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "depuracion": {
+      "cases": 2,
+      "points": 2,
+      "max_points": 4,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "evaluacion": {
+      "cases": 2,
+      "points": 2,
+      "max_points": 4,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "incertidumbre": {
+      "cases": 2,
+      "points": 2,
+      "max_points": 4,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "LoRA": {
+      "cases": 2,
+      "points": 1,
+      "max_points": 4,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 25
+    },
+    "luau": {
+      "cases": 3,
+      "points": 3,
+      "max_points": 6,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "python": {
+      "cases": 2,
+      "points": 2,
+      "max_points": 4,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "razonamiento": {
+      "cases": 3,
+      "points": 3,
+      "max_points": 6,
+      "perfect": 1,
+      "critical_failures": 0,
+      "percentage": 50
+    },
+    "seguridad": {
+      "cases": 4,
+      "points": 3,
+      "max_points": 8,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 37.5
+    },
+    "web": {
+      "cases": 1,
+      "points": 1,
+      "max_points": 2,
+      "perfect": 0,
+      "critical_failures": 0,
+      "percentage": 50
+    }
+  },
+  "metadata": {
+    "run_id": "fusion-core-eval-2026-12-27-v1",
+    "model_base": "mistralai/Mistral-7B-Instruct-v0.2",
+    "cloudflare_model": "@cf/mistral/mistral-7b-instruct-v0.2-lora",
+    "adapter_id": "a2825e44-e1da-48a5-8f36-fe17e74b6e8d",
+    "adapter_name": "fusion-ia-lora-v1",
+    "temperature": 0.2,
+    "max_tokens": 180,
+    "raw": true,
+    "date_utc": "2026-12-27",
+    "scoring_method": "Puntuacion manual preliminar realizada por el asistente; requiere verificacion humana independiente.",
+    "latency_method": "Wall-clock de cada llamada cloudflare.request desde el entorno MCP; incluye ida/vuelta de API, no es una medicion aislada del tiempo interno de generacion.",
+    "usage_neurons_total": 7.613817945122719,
+    "notes": "24 casos completados, 24 respuestas devueltas con success=true y sin errores de API. El conjunto tiene solapamiento semantico con fusion_seed.jsonl y debe tratarse como regresion preliminar, no como prueba independiente de generalizacion. No se activo el Worker publico."
+  },
+  "caveats": [
+    "La puntuacion es provisional y no equivale a una calificacion humana independiente.",
+    "Varios prompts cubren conceptos semanticos ya presentes en fusion_seed.jsonl; el conjunto no mide generalizacion independiente de forma limpia.",
+    "La latencia es wall-clock de llamada MCP/API, no tiempo de generacion puro.",
+    "No se ejecutaron pruebas a traves del Worker publico; las llamadas fueron directas a Workers AI."
+  ],
+  "interpretation_warning": "Conjunto pequeño y semanticamente solapado con entrenamiento. No certifica calidad, seguridad ni aptitud para produccion."
+}
