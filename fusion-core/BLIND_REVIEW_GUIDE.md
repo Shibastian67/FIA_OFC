@@ -4,15 +4,19 @@
 
 Preparar los 10 fixtures para que una segunda persona evalúe las afirmaciones sin ver las etiquetas ni las justificaciones iniciales. Este proceso facilita la revisión; **no la realiza automáticamente**.
 
-## Generar el paquete
+## Paquete listo para usar
+
+El archivo `blind_review_packet.jsonl` ya contiene los 10 casos en formato JSONL y sin categorías, etiquetas esperadas, justificaciones ni evidencias preseleccionadas. Se puede abrir como texto y compartir directamente con una persona revisora independiente.
+
+## Regenerar una copia
 
 Desde el directorio `fusion-core`:
 
 ```bash
-python prepare_blind_review.py --out blind_review_packet.jsonl
+python prepare_blind_review.py --out blind_review_packet_copy.jsonl
 ```
 
-El archivo de salida se crea en modo exclusivo: si ya existe, el programa se detiene para no sobrescribir una revisión previa. Usa otro nombre de salida para una nueva copia.
+El archivo de salida se crea en modo exclusivo: si ya existe, el programa se detiene para no sobrescribir una revisión previa. Usa otro nombre de salida para cada copia nueva.
 
 ## Instrucciones para el revisor
 
