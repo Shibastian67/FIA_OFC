@@ -66,3 +66,10 @@ Criterio de aprobación propuesto: cero errores críticos en exactitud de IDs, n
 ## 6. Límites de la implementación actual
 
 El Worker actual solo mantiene un sufijo de turnos completos bajo un presupuesto de 18.000 caracteres. No genera resúmenes, no persiste memoria y no usa un tokenizador real. La próxima etapa debe verificar si el modelo y el entorno permiten una llamada de resumen fiable, medir su coste/latencia y probar fidelidad antes de activarla para usuarios.
+
+
+## 7. Banco de pruebas offline — primera versión
+
+Se añadió `memory_eval_cases.jsonl` con 10 fixtures para valores exactos, cambios de decisión, negaciones, restricciones, incertidumbre, tareas abiertas, inyección de instrucciones, contenido multilingüe y exclusión de un canario de secreto. `evaluate_memory.py` valida resúmenes candidatos estructurados; `test_memory_evaluator.py` cubre fallos del propio evaluador y `MEMORY_EVALUATION_GUIDE.md` documenta el uso.
+
+El evaluador es deliberadamente determinista y estricto: compara campos y valores esperados, no intenta decidir equivalencia semántica ni acepta paráfrasis. Un resultado perfecto es solo un filtro inicial; no autoriza activar resúmenes automáticos. Los fixtures no se incluyen en entrenamiento. La siguiente fase debe ampliar los casos, hacer revisión humana independiente y probar candidatos reales sin enviar datos sensibles ni escribir memoria persistente.
