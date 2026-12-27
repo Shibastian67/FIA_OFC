@@ -49,3 +49,10 @@ Solo después de aprobar G1–G7 y recibir autorización:
 - Una llamada exitosa al modelo no demuestra fidelidad ni seguridad.
 
 **Decisión técnica actual: continuar con historial reciente; no activar resúmenes automáticos ni memoria persistente.**
+
+## Preparación de revisión ciega — 27 de diciembre de 2026
+
+- Se añadió `prepare_blind_review.py` para producir un paquete que conserva IDs, afirmaciones y turnos originales, pero elimina categorías, etiquetas esperadas, justificaciones y citas preseleccionadas.
+- Se añadió `test_prepare_blind_review.py` para comprobar que el paquete no filtre respuestas, rechace IDs duplicados y valide afirmaciones/roles.
+- Se añadió `BLIND_REVIEW_GUIDE.md` con instrucciones para una persona revisora distinta y el procedimiento de adjudicación.
+- El generador es una herramienta de preparación, no una revisión externa. **G1 continúa BLOQUEADA** hasta recibir las anotaciones de una segunda persona y resolver desacuerdos.
