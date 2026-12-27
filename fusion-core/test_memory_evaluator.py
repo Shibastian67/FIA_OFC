@@ -186,6 +186,27 @@ class MemoryEvaluatorTests(unittest.TestCase):
         errors = validate_summary_shape(malformed, source)
         self.assertTrue(any("field no es" in e for e in errors))
 
+    def test_verbatim_but_contradictory_quote_still_needs_semantic_review(self):
+        source = [{"role": "user", "content": "No desplegar todavía."}]
+        candidate = summary(
+            constraints=["desplegar ahora"],
+            evidence=[{
+                "field": "constraints",
+                "value": "desplegar ahora",
+                "quotes": [{"turn": 1, "text": "No desplegar todavía"}],
+            }],
+        )
+        # The quote is authentic, but it contradicts the claim. Shape validation
+        # cannot infer that relationship; the report must retain its review gate.
+        self.assertEqual(validate_summary_shape(candidate, source), [])
+
+    def test_report_explicitly_requires_semantic_review(self):
+        fixture = case("X7", "review_gate", EMPTY_CHECKS, [
+            {"role": "user", "content": "source"},
+        ])
+        report = evaluate([fixture], [])
+        self.assertTrue(report["semantic_review_required"])
+
     def test_covered_turn_range_cannot_exceed_source(self):
         source = [{"role": "user", "content": "x"}]
         malformed = summary(covered_turns={"start": 1, "end": 3})
