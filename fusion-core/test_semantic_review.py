@@ -89,6 +89,16 @@ class SemanticReviewTests(unittest.TestCase):
         item["confidence"] = 1.0
         self.assertTrue(any("exactamente" in e for e in validate_review(item, fixture())))
 
+    def test_malformed_unhashable_label_is_rejected_without_crashing(self):
+        item = review()
+        item["label"] = ["supported"]
+        errors = validate_review(item, fixture())
+        self.assertTrue(any("label debe ser" in error for error in errors))
+
+    def test_non_object_review_is_rejected_cleanly(self):
+        with self.assertRaisesRegex(ValueError, "cada revisión debe ser un objeto"):
+            evaluate([fixture()], [None])
+
     def test_frozen_adversarial_fixtures_are_valid_and_cover_all_labels(self):
         rows = [
             json.loads(line)
