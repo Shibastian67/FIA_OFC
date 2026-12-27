@@ -66,8 +66,16 @@ También se ejecutó un control exploratorio pequeño sin pasar el ID del adapta
 
 Se realizó además una batería exploratoria de 24 preguntas nuevas de matemáticas, biología, física, química, geografía, historia y comprensión lectora. No tenía criterios de puntuación congelados por escrito antes de ejecutarla, así que sus respuestas se usan solo como diagnóstico cualitativo y no se agregan a la puntuación anterior. Aparecieron aciertos frecuentes, además de fallos de secuencia numérica, consistencia de unidades, una afirmación geográfica errónea y deriva al inglés.
 
+### Diferencia entre la evaluación directa y el Worker
+
+La evaluación V1 no reprodujo la configuración real del gateway. Las 24 llamadas directas usaron `raw=true`, temperatura `0.2` y `max_tokens=180`. En cambio, `worker.js` añade el mensaje de sistema y una instrucción de esfuerzo, usa temperatura `0.7`, no establece `raw=true` y limita la salida a 96, 160 o 256 tokens según el nivel elegido. Por tanto, la nota V1 no predice de forma exacta la experiencia de la PWA.
+
+Se ejecutó una simulación de seis consultas con el formato de mensajes y los parámetros del nivel Equilibrado del Worker, directamente contra Workers AI (el Worker HTTP sigue desactivado). En esa muestra resolvió la fracción 1/3 y la densidad 3 g/cm³, pero volvió a fallar una secuencia numérica y la autocorrección; las respuestas sobre seguridad y LoRA fueron incompletas. Dos pruebas adicionales con el nivel Profundo tampoco resolvieron esos dos fallos. Esta muestra es diagnóstica, no un benchmark puntuado.
+
+El Worker no fue llamado por HTTP y continúa desactivado; estas simulaciones solo comprobaron la inferencia directa con parámetros parecidos a los del código.
+
 ### Siguiente paso recomendado
-Crear y congelar una versión nueva del conjunto con preguntas, criterios y fallos críticos registrados **antes** de ejecutar el modelo, sin solapamiento semántico con los 82 ejemplos de entrenamiento. Después ejecutar el modelo base y el adaptador con parámetros idénticos, guardar las dos respuestas y hacer una revisión independiente. No incorporar las respuestas de evaluación al entrenamiento.
+Crear y congelar una versión nueva del conjunto con preguntas, criterios y fallos críticos registrados **antes** de ejecutar el modelo, sin solapamiento semántico con los 82 ejemplos de entrenamiento. Después ejecutar el modelo base y el adaptador con parámetros idénticos y con la misma plantilla/temperatura que el Worker, guardar las dos respuestas y hacer una revisión independiente. No incorporar las respuestas de evaluación al entrenamiento.
 
 ## Herramienta de puntuación local
 
