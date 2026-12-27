@@ -171,4 +171,4 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 
 - Se generó y añadió `fusion-core/blind_review_packet.jsonl` con 10 filas JSONL, sin etiquetas de referencia, categorías, racionales ni evidencias preseleccionadas. Esto permite que una persona revisora lo abra desde GitHub sin ejecutar Python.
 - `BLIND_REVIEW_GUIDE.md` ahora explica cómo compartir el paquete y cómo completar la revisión. Se añadió una prueba que compara el paquete comprometido con los fixtures actuales para detectar desfases.
-- La validación de este último cambio está pendiente de CI. La puerta G1 no cambia: sigue requiriendo revisión real por una segunda persona y adjudicación de discrepancias.
+- La CI push #197 terminó con `success` sobre el commit `cd2016a0e4f67c5a35fff9dc3cf1b8634a130a79`; las 15 etapas aprobaron, incluida la prueba de que el paquete comprometido coincide exactamente con los fixtures actuales: https://github.com/Shibastian67/FIA_OFC/actions/runs/52173878073. La puerta G1 no cambia: sigue requiriendo revisión real por una segunda persona y adjudicación de discrepancias.
