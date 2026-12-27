@@ -236,6 +236,7 @@ def evaluate(cases: list[dict[str, Any]], candidates: list[dict[str, Any]]) -> d
         "checks": total_checks,
         "passed_checks": passed_checks,
         "fidelity_percentage": round(100 * passed_checks / total_checks, 2) if total_checks else 0.0,
+        "semantic_review_required": True,
         "results": results,
         "limitations": [
             "Las comprobaciones son exactas y deterministas; no reconocen paráfrasis.",
