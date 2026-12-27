@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from semantic_review import evaluate, validate_case, validate_review
 
@@ -85,7 +87,21 @@ class SemanticReviewTests(unittest.TestCase):
     def test_unknown_review_fields_rejected(self):
         item = review()
         item["confidence"] = 1.0
-        self.assertTrue(any("exactamente" in e for e in validate_review(item, fixture()))
+        self.assertTrue(any("exactamente" in e for e in validate_review(item, fixture())))
+
+    def test_frozen_adversarial_fixtures_are_valid_and_cover_all_labels(self):
+        rows = [
+            json.loads(line)
+            for line in Path("semantic_review_cases.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        for row in rows:
+            validate_case(row)
+        self.assertEqual(len(rows), 10)
+        self.assertEqual(
+            {row["expected_label"] for row in rows},
+            {"supported", "contradicted", "insufficient_context", "ambiguous"},
+        )
 
 
 if __name__ == "__main__":
