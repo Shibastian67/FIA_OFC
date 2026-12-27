@@ -1,6 +1,9 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from prepare_blind_review import build_packet
+from prepare_blind_review import build_packet, write_packet
 
 
 class BlindReviewPacketTests(unittest.TestCase):
@@ -24,6 +27,24 @@ class BlindReviewPacketTests(unittest.TestCase):
         self.assertEqual(row["reviewer_evidence_refs"], [])
         for forbidden in ("category", "evidence", "expected_label", "rationale"):
             self.assertNotIn(forbidden, row)
+
+    def test_packet_is_written_as_valid_jsonl(self):
+        packet = build_packet([self.fixture()])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "packet.jsonl"
+            write_packet(packet, output)
+            lines = output.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 1)
+            self.assertEqual(json.loads(lines[0])["id"], "SRX1")
+
+    def test_existing_packet_is_never_overwritten(self):
+        packet = build_packet([self.fixture()])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "packet.jsonl"
+            output.write_text("keep this\\n", encoding="utf-8")
+            with self.assertRaises(FileExistsError):
+                write_packet(packet, output)
+            self.assertEqual(output.read_text(encoding="utf-8"), "keep this\\n")
 
     def test_duplicate_ids_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicado"):
