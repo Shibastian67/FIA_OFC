@@ -130,7 +130,7 @@ Las notas históricas del 23 de diciembre describen una etapa anterior y no repr
 
 - **Adaptador:** el LoRA sí fue entrenado y registrado. ID: `a2825e44-e1da-48a5-8f36-fe17e74b6e8d`, basado en `mistralai/Mistral-7B-Instruct-v0.2`. El modelo de inferencia configurado es `@cf/mistral/mistral-7b-instruct-v0.2-lora`.
 - **Dataset de entrenamiento:** 82 ejemplos en español (74 train / 8 validation). El entrenamiento terminó con 18/18 pasos; train loss 2.40338 y eval loss 1.68212. Estos resultados no demuestran razonamiento general avanzado.
-- **Cloudflare:** el Worker `fusion-ia-server` tiene los bindings `AI`, `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`; `FUSION_AI_ENABLED` está establecido en `true`. El Worker activo se verificó sincronizado byte por byte con `fusion-core/worker.js` en GitHub.
+- **Cloudflare:** el Worker `fusion-ia-server` tiene los bindings `AI`, `FUSION_LORA_ID` y `FUSION_CLIENT_KEY`; `FUSION_AI_ENABLED` está establecido en `true`. En la auditoría, el Worker activo se verificó sincronizado byte por byte con `fusion-core/worker.js` en `main`; esta rama de trabajo contiene cambios todavía no desplegados.
 - **Inferencia:** se confirmó al menos una solicitud real exitosa después de activar el motor. El endpoint de salud por sí solo no prueba inferencia.
 - **CI:** el último run conocido exitoso antes de V1.1 fue el run 45. Las pruebas unitarias usan un mock de `AI.run`; no evalúan calidad del modelo real.
 - **Seguridad:** no se ha confirmado que la clave `FUSION_CLIENT_KEY` haya sido rotada tras su exposición anterior. No debe copiarse a código, logs ni conversaciones.
