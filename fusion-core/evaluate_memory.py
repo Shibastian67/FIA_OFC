@@ -95,6 +95,9 @@ def validate_summary_shape(summary: Any, source_turns: list[dict[str, Any]] | No
             field = item.get("field")
             value = item.get("value")
             quotes = item.get("quotes")
+            covered = summary.get("covered_turns")
+            covered_start = covered.get("start") if isinstance(covered, dict) else None
+            covered_end = covered.get("end") if isinstance(covered, dict) else None
             if not isinstance(field, str) or field not in CLAIM_FIELDS:
                 errors.append(f"evidence[{index}].field no es un campo de afirmación permitido")
                 continue
