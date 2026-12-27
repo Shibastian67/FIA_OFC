@@ -134,5 +134,11 @@ jobs:
               "supported", "contradicted", "insufficient_context", "ambiguous"
           }, "El banco semántico debe cubrir las cuatro etiquetas"
 
-          print("Notebook, datasets y fixtures de revisión semántica válidos.")
+          audit = Path("SEMANTIC_REVIEW_AUDIT.md").read_text(encoding="utf-8")
+          gate = Path("MEMORY_READINESS_GATE.md").read_text(encoding="utf-8")
+          protocol = Path("SEMANTIC_REVIEW_PROTOCOL.md").read_text(encoding="utf-8")
+          assert "no satisface el requisito de un segundo revisor humano independiente" in audit
+          assert "NO APTO PARA ACTIVACIÓN" in gate
+          assert "no se usa un LLM como juez automático" in protocol
+          print("Notebook, datasets, fixtures semánticos y puertas de preparación válidos.")
           PY
