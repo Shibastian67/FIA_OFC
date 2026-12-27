@@ -40,11 +40,15 @@ jobs:
 
       - name: Compile Python files
         working-directory: fusion-core
-        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py
+        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py evaluate_memory.py test_memory_evaluator.py
 
       - name: Run evaluator unit tests
         working-directory: fusion-core
         run: python -m unittest -v test_evaluator.py
+
+      - name: Run memory evaluator unit tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_memory_evaluator.py
 
       - name: Check Worker syntax
         working-directory: fusion-core
@@ -93,6 +97,7 @@ jobs:
           for filename, required in [
               ("fusion_seed.jsonl", ("instruction", "response")),
               ("fusion_eval_cases.jsonl", ("id", "category", "prompt", "grading_criteria", "critical_failure")),
+              ("memory_eval_cases.jsonl", ("id", "category", "source_turns", "checks")),
           ]:
               rows = [json.loads(line) for line in Path(filename).read_text(encoding="utf-8").splitlines() if line.strip()]
               assert rows, f"{filename} está vacío"
@@ -104,7 +109,12 @@ jobs:
                   assert len(rows) >= 50, "Dataset por debajo del mínimo de entrenamiento"
               else:
                   ids = [row["id"] for row in rows]
-                  assert len(ids) == len(set(ids)), "Hay IDs duplicados en evaluación"
+                  assert len(ids) == len(set(ids)), "Hay IDs duplicados en " + filename
+                  if filename == "memory_eval_cases.jsonl":
+                      expected_checks = {"required_literals", "forbidden_literals", "required_decisions", "required_constraints", "required_tasks", "required_uncertainties"}
+                      for row in rows:
+                          assert expected_checks.issubset(row["checks"]), "Checks incompletos en caso de memoria"
+                          assert row["source_turns"], "Caso de memoria sin turnos de origen"
 
           print("Notebook, dataset y casos de evaluación válidos.")
           PY
