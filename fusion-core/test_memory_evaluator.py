@@ -200,6 +200,48 @@ class MemoryEvaluatorTests(unittest.TestCase):
         # cannot infer that relationship; the report must retain its review gate.
         self.assertEqual(validate_summary_shape(candidate, source), [])
 
+
+    def test_case_schema_rejects_invalid_roles_and_incomplete_checks(self):
+        invalid_role = case("X8", "roles", EMPTY_CHECKS, [
+            {"role": "developer", "content": "No se admite este rol."},
+        ])
+        with self.assertRaisesRegex(ValueError, "turno 1 inválido"):
+            evaluate([invalid_role], [])
+        incomplete = case("X9", "checks", {
+            "required_literals": [], "forbidden_literals": [],
+        }, [{"role": "user", "content": "x"}])
+        with self.assertRaisesRegex(ValueError, "checks requiere exactamente"):
+            evaluate([incomplete], [])
+
+    def test_case_schema_rejects_non_string_check_entries(self):
+        invalid = case("X10", "checks", {
+            **EMPTY_CHECKS, "required_literals": [["not", "a", "string"]],
+        }, [{"role": "user", "content": "x"}])
+        with self.assertRaisesRegex(ValueError, "required_literals debe ser"):
+            evaluate([invalid], [])
+
+    def test_evaluator_rejects_non_object_candidates_without_crashing(self):
+        fixture = case("X11", "candidate", EMPTY_CHECKS, [
+            {"role": "user", "content": "x"},
+        ])
+        with self.assertRaisesRegex(ValueError, "cada candidato debe ser un objeto"):
+            evaluate([fixture], [None])
+
+    def test_evaluator_rejects_empty_or_non_text_candidate_ids(self):
+        fixture = case("X12", "candidate", EMPTY_CHECKS, [
+            {"role": "user", "content": "x"},
+        ])
+        with self.assertRaisesRegex(ValueError, "id de texto no vacío"):
+            evaluate([fixture], [{"id": [], "summary": summary()}])
+
+    def test_evaluate_case_handles_non_object_candidate(self):
+        fixture = case("X13", "candidate", EMPTY_CHECKS, [
+            {"role": "user", "content": "x"},
+        ])
+        result = evaluate_case(fixture, ["not", "an", "object"])
+        self.assertFalse(result["passed"])
+        self.assertIn("candidato debe ser un objeto", result["errors"])
+
     def test_report_explicitly_requires_semantic_review(self):
         fixture = case("X7", "review_gate", EMPTY_CHECKS, [
             {"role": "user", "content": "source"},
