@@ -51,6 +51,7 @@ def validate_case(case: dict[str, Any]) -> None:
         if (
             not isinstance(turn, dict)
             or set(turn) != {"role", "content"}
+            or not isinstance(turn.get("role"), str)
             or turn.get("role") not in {"user", "assistant", "tool", "system"}
             or not isinstance(turn.get("content"), str)
         ):
