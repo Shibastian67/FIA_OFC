@@ -157,6 +157,7 @@ test("adapta el prompt a roles user/assistant y conserva el formato de entrenami
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.choices[0].message.content, "Respuesta controlada para la prueba.");
+  assert.equal(Object.hasOwn(payload.choices[0], "finish_reason"), false);
   assert.match(payload.request_id, /^[0-9a-f-]{36}$/i);
   assert.ok(Number.isFinite(payload.timing_ms.inference));
   assert.ok(Number.isFinite(payload.timing_ms.total));
@@ -179,6 +180,29 @@ test("adapta el prompt a roles user/assistant y conserva el formato de entrenami
   assert.ok(calledOptions.messages[0].content.includes("Explica una tabla en Luau."));
   assert.ok(calledOptions.messages.every(item => ["user", "assistant"].includes(item.role)));
   assert.ok(!calledOptions.messages.some(item => item.role === "system"));
+});
+
+test("rechaza un cuerpo JSON raíz null con 400 sin invocar Workers AI", async () => {
+  let invoked = false;
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: { run: async () => { invoked = true; return { response: "No debe ocurrir." }; } },
+  };
+  const request = new Request(WORKER_URL + "/api/chat", {
+    method: "POST",
+    headers: {
+      Origin: ORIGIN,
+      Authorization: "Bearer test-key",
+      "Content-Type": "application/json",
+    },
+    body: "null",
+  });
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "El cuerpo JSON debe ser un objeto.");
+  assert.equal(invoked, false);
 });
 
 test("rechaza conversaciones sin mensajes del usuario", async () => {
