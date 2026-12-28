@@ -11,11 +11,11 @@ Fusion Core puede conservar el historial reciente y descartar turnos antiguos co
 | Puerta | Requisito para aprobar | Estado |
 |---|---|---|
 | G1 — Etiquetas | Los 10 casos semánticos revisados a ciegas por una segunda persona independiente; desacuerdos adjudicados. | BLOQUEADO |
-| G2 — Cobertura | Ampliar el banco con conversaciones multivuelta, correcciones indirectas, preferencias temporales, mensajes ambiguos, respuestas del asistente, tool outputs y contradicciones no resueltas. | PENDIENTE |
+| G2 — Cobertura | Ampliar el banco con conversaciones multivuelta, correcciones indirectas, preferencias temporales, mensajes ambiguos, respuestas del asistente, tool outputs y contradicciones no resueltas. | PARCIAL: 16 fixtures; cobertura añadida, revisión de contenido pendiente |
 | G3 — Candidatos | Evaluar resúmenes candidatos creados a partir de fixtures sintéticos; no usar chats reales ni secretos. | NO EJECUTADO |
 | G4 — Fidelidad | Cero errores críticos en IDs, versiones, negaciones, decisiones vigentes, restricciones, atribución de rol y contenido citado. | NO MEDIDO |
 | G5 — Comparación | Evaluación A/B contra el historial reciente sin resumen; revisión humana ciega y registro de omisiones/alucinaciones. | NO EJECUTADO |
-| G6 — Fallback | Pruebas de timeout, salida inválida, resumen excesivo, cita inválida y error del proveedor; siempre responder con historial reciente sin resumen. | NO IMPLEMENTADO |
+| G6 — Fallback | Pruebas de timeout, salida inválida, resumen excesivo, cita inválida y error del proveedor; siempre responder con historial reciente sin resumen. | PARCIAL: coordinador offline + pruebas; falta integración/cancelación real del proveedor y cita inválida mediante validador |
 | G7 — Operación | Una sola llamada acotada únicamente cuando el contexto antiguo vaya a descartarse; límite de latencia/salida; sin reintentos ni persistencia. | DISEÑO PARCIAL |
 | G8 — Autorización | Aprobación explícita antes de habilitar cualquier llamada real de resumen o despliegue. | NO SOLICITADA |
 
@@ -56,3 +56,11 @@ Solo después de aprobar G1–G7 y recibir autorización:
 - Se añadió `test_prepare_blind_review.py` para comprobar que el paquete no filtre respuestas, rechace IDs duplicados y valide afirmaciones/roles.
 - Se añadió `BLIND_REVIEW_GUIDE.md` con instrucciones para una persona revisora distinta y el procedimiento de adjudicación.
 - El generador es una herramienta de preparación, no una revisión externa. **G1 continúa BLOQUEADA** hasta recibir las anotaciones de una segunda persona y resolver desacuerdos.
+
+## Avance técnico offline — 27 de diciembre de 2026
+
+- El banco de evaluación de memoria creció de 10 a 16 fixtures; se añadieron seis secuencias multivuelta para los huecos descritos en G2. G2 queda **parcial**, no aprobada: cada escenario todavía necesita candidatos y revisión de su interpretación.
+- Se endureció el esquema de fixtures y candidatos para validar roles, estructura exacta de comprobaciones, tipos de criterios e IDs antes de evaluar. Esto reduce fallos del propio evaluador, pero no prueba resúmenes.
+- Se añadió `summary_fallback.mjs`, un coordinador aislado que devuelve el historial reciente original cuando la generación falla, excede tiempo/tamaño, produce una forma inválida o no supera una función de validación. Tiene timeout, AbortSignal, sin reintentos ni persistencia, y pruebas offline.
+- El coordinador no está importado por `worker.js`, no llama a Cloudflare Workers AI y no forma parte de la ruta de inferencia. AbortSignal solo puede cancelar el trabajo del proveedor si el adaptador futuro lo respeta; la compatibilidad/cancelación de Workers AI no se ha demostrado aquí.
+- G6 queda **parcial**: falta probar la integración real del proveedor, cita inválida dentro del contrato final y confirmación de cancelación/latencia. G3–G5 siguen sin ejecutarse; G7 permanece parcial y G8 no está autorizada.
