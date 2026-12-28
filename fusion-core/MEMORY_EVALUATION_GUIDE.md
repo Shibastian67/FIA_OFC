@@ -8,7 +8,7 @@ Comprobar si un resumen candidato conserva requisitos explícitos de una convers
 
 ## Archivos
 
-- `memory_eval_cases.jsonl`: 10 escenarios congelados con turnos de origen y comprobaciones explícitas.
+- `memory_eval_cases.jsonl`: 16 escenarios sintéticos congelados con turnos de origen y comprobaciones explícitas, incluidos casos multivuelta, preferencias temporales, correcciones indirectas, mensajes ambiguos, respuestas del asistente, resultados de herramientas y contradicciones no resueltas.
 - `evaluate_memory.py`: validador determinista de estructura, fidelidad literal y procedencia declarada.
 - `test_memory_evaluator.py`: pruebas unitarias de decisiones, negaciones, datos prohibidos, inyección, límites y evidencia.
 - `CONTEXT_MEMORY_DESIGN.md`: arquitectura y riesgos propuestos.
@@ -55,3 +55,9 @@ El informe se crea de forma exclusiva: si el destino ya existe, la herramienta s
 - No hay generación automática, evaluación por otro modelo ni comparación A/B en esta fase.
 - La revisión humana del resumen y del historial de origen sigue siendo obligatoria.
 - Los fixtures actuales son una primera batería pequeña, no un benchmark representativo ni una certificación de seguridad.
+
+## Cobertura ampliada de la batería
+
+Los casos M011–M016 amplían el banco desde mensajes aislados hacia secuencias multivuelta. Incluyen una corrección indirecta de fecha, una preferencia limitada a una sesión, una intención futura ambigua, un resultado de herramienta que no prueba inferencia, una discrepancia de región entre usuario y herramienta que permanece sin resolver y una afirmación del asistente rechazada por el usuario.
+
+Estos fixtures comprueban requisitos explícitos y procedencia estructural; no califican automáticamente la interpretación semántica. Las frases requeridas sirven como criterios de evaluación para candidatos sintéticos, no como resultados de un modelo ya evaluado.
