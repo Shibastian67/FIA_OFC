@@ -79,3 +79,8 @@ El evaluador es deliberadamente determinista y estricto: compara campos y valore
 `summary_fallback.mjs` implementa una decisión offline: solo devuelve un candidato cuando la función de validación responde exactamente `true`; ante timeout, error, salida no objeto, exceso de tamaño o rechazo del validador, devuelve la referencia al historial reciente sin modificarlo. No ejecuta la función de resumen por sí mismo fuera del callback inyectado, no reintenta y no escribe datos.
 
 El callback recibe un `AbortSignal`. El timeout aborta esa señal, pero esta capa no demuestra que el proveedor de inferencia pueda cancelar el cómputo ya iniciado. La integración queda bloqueada hasta verificar el contrato y el comportamiento de cancelación del proveedor, añadir validación completa de citas y probar latencia/timeout en un entorno aislado. El módulo todavía no está conectado al Worker.
+## 9. Validador de procedencia compatible con el futuro runtime
+
+`summary_fidelity.mjs` aplica en JavaScript las restricciones de forma y procedencia necesarias antes de usar un candidato: estructura exacta, listas y decisiones tipadas, rango `covered_turns`, citas no vacías, índices existentes, coincidencia literal en el turno correspondiente y evidencia para cada afirmación. Limita el JSON serializado al presupuesto del esquema.
+
+El validador no interpreta el significado de las citas. Una cita auténtica puede contradecir la afirmación; por eso un resultado válido solo supera el filtro estructural y debe pasar revisión semántica humana. `summary_fallback.mjs` puede recibir este validador por callback y devolver el historial original si el candidato no pasa.
