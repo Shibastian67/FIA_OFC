@@ -224,6 +224,9 @@ export default {
       }, status);
     }
     const body = parsedBody.value;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "El cuerpo JSON debe ser un objeto." }, 400);
+    }
 
     if (!Array.isArray(body.messages) ||
         body.messages.length < 1 ||
@@ -310,7 +313,6 @@ export default {
         choices: [{
           index: 0,
           message: { role: "assistant", content: answer.trim() },
-          finish_reason: "stop",
         }],
       }, 200, headers);
     } catch {
