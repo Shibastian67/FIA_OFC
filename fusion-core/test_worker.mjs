@@ -158,6 +158,7 @@ test("adapta el prompt a roles user/assistant y conserva el formato de entrenami
   const payload = await response.json();
   assert.equal(payload.choices[0].message.content, "Respuesta controlada para la prueba.");
   assert.equal(Object.hasOwn(payload.choices[0], "finish_reason"), false);
+  assert.equal(Object.hasOwn(payload, "usage"), false);
   assert.match(payload.request_id, /^[0-9a-f-]{36}$/i);
   assert.ok(Number.isFinite(payload.timing_ms.inference));
   assert.ok(Number.isFinite(payload.timing_ms.total));
@@ -203,6 +204,63 @@ test("rechaza un cuerpo JSON raíz null con 400 sin invocar Workers AI", async (
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "El cuerpo JSON debe ser un objeto.");
   assert.equal(invoked, false);
+});
+
+test("expone solo contadores de uso válidos que el proveedor realmente devuelve", async () => {
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async () => ({
+        response: "Respuesta con uso medido.",
+        usage: {
+          prompt_tokens: 125,
+          completion_tokens: 31,
+          total_tokens: 156,
+          hidden_provider_field: "must-not-leak",
+          invalid_number: -7,
+        },
+      }),
+    },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "user", content: "Hola" }] },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.deepEqual(payload.usage, {
+    prompt_tokens: 125,
+    completion_tokens: 31,
+    total_tokens: 156,
+  });
+  assert.equal(JSON.stringify(payload).includes("must-not-leak"), false);
+  assert.equal(Object.hasOwn(payload.choices[0], "finish_reason"), false);
+});
+
+test("omite contadores de uso mal formados o negativos", async () => {
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: { run: async () => ({ response: "Respuesta.", usage: { prompt_tokens: -2, completion_tokens: "9" } }) },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "user", content: "Hola" }] },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(Object.hasOwn(payload, "usage"), false);
 });
 
 test("rechaza conversaciones sin mensajes del usuario", async () => {
