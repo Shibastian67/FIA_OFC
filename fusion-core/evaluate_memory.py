@@ -38,12 +38,45 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
 
 def validate_case(case: dict[str, Any]) -> None:
     required = {"id", "category", "source_turns", "checks"}
-    if not required.issubset(case):
-        raise ValueError(f"caso sin campos: {sorted(required - set(case))}")
-    if not isinstance(case["source_turns"], list) or not case["source_turns"]:
+    if not isinstance(case, dict) or set(case) != required:
+        raise ValueError(f"cada caso requiere exactamente: {sorted(required)}")
+    if not isinstance(case["id"], str) or not case["id"].strip():
+        raise ValueError("id de caso inválido")
+    if not isinstance(case["category"], str) or not case["category"].strip():
+        raise ValueError(f"{case['id']}: category inválida")
+    turns = case["source_turns"]
+    if not isinstance(turns, list) or not turns:
         raise ValueError(f"{case['id']}: source_turns debe ser una lista no vacía")
-    if not isinstance(case["checks"], dict):
-        raise ValueError(f"{case['id']}: checks debe ser un objeto")
+    for index, turn in enumerate(turns, 1):
+        if (
+            not isinstance(turn, dict)
+            or set(turn) != {"role", "content"}
+            or turn.get("role") not in {"user", "assistant", "tool", "system"}
+            or not isinstance(turn.get("content"), str)
+        ):
+            raise ValueError(f"{case['id']}: turno {index} inválido")
+    checks = case["checks"]
+    check_fields = {
+        "required_literals", "forbidden_literals", "required_decisions",
+        "required_constraints", "required_tasks", "required_uncertainties",
+    }
+    if not isinstance(checks, dict) or set(checks) != check_fields:
+        raise ValueError(f"{case['id']}: checks requiere exactamente {sorted(check_fields)}")
+    for field in check_fields - {"required_decisions"}:
+        values = checks[field]
+        if not isinstance(values, list) or any(not isinstance(value, str) or not value.strip() for value in values):
+            raise ValueError(f"{case['id']}: {field} debe ser una lista de textos no vacíos")
+    decisions = checks["required_decisions"]
+    if not isinstance(decisions, list):
+        raise ValueError(f"{case['id']}: required_decisions debe ser una lista")
+    for index, decision in enumerate(decisions):
+        if (
+            not isinstance(decision, dict)
+            or set(decision) != {"topic", "status", "value"}
+            or any(not isinstance(decision.get(key), str) or not decision[key].strip()
+                   for key in ("topic", "status", "value"))
+        ):
+            raise ValueError(f"{case['id']}: required_decisions[{index}] inválida")
 
 
 def _canonical(value: Any) -> str:
@@ -71,7 +104,7 @@ def validate_summary_shape(summary: Any, source_turns: list[dict[str, Any]] | No
 
     if "covered_turns" in summary:
         turns = summary["covered_turns"]
-        if not isinstance(turns, dict) or not isinstance(turns.get("start"), int) or isinstance(turns.get("start"), bool) or not isinstance(turns.get("end"), int) or isinstance(turns.get("end"), bool):
+        if not isinstance(turns, dict) or set(turns) != {"start", "end"} or not isinstance(turns.get("start"), int) or isinstance(turns.get("start"), bool) or not isinstance(turns.get("end"), int) or isinstance(turns.get("end"), bool):
             errors.append("covered_turns debe contener start y end enteros")
         elif turns["start"] < 1 or turns["end"] < turns["start"]:
             errors.append("covered_turns tiene un intervalo inválido")
@@ -162,6 +195,9 @@ def evaluate_case(case: dict[str, Any], candidate: dict[str, Any] | None) -> dic
     if candidate is None:
         return {"id": case_id, "category": case["category"], "passed": False,
                 "checks": 0, "passed_checks": 0, "errors": ["falta resumen candidato"]}
+    if not isinstance(candidate, dict):
+        return {"id": case_id, "category": case["category"], "passed": False,
+                "checks": 0, "passed_checks": 0, "errors": ["candidato debe ser un objeto JSON"]}
     source_turn_count = len(case.get("source_turns", []))
     summary = candidate.get("summary")
     errors = validate_summary_shape(summary, case.get("source_turns"))
@@ -213,10 +249,19 @@ def evaluate_case(case: dict[str, Any], candidate: dict[str, Any] | None) -> dic
 
 
 def evaluate(cases: list[dict[str, Any]], candidates: list[dict[str, Any]]) -> dict[str, Any]:
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("se requiere una lista no vacía de casos")
+    if not isinstance(candidates, list):
+        raise ValueError("candidates debe ser una lista")
     for case in cases:
         validate_case(case)
+    for candidate in candidates:
+        if not isinstance(candidate, dict):
+            raise ValueError("cada candidato debe ser un objeto")
     case_ids = [row["id"] for row in cases]
     candidate_ids = [row.get("id") for row in candidates]
+    if any(not isinstance(candidate_id, str) or not candidate_id.strip() for candidate_id in candidate_ids):
+        raise ValueError("cada candidato requiere un id de texto no vacío")
     if len(case_ids) != len(set(case_ids)):
         raise ValueError("hay IDs de casos duplicados")
     if len(candidate_ids) != len(set(candidate_ids)):
