@@ -189,3 +189,10 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - Se añadió `summary_fallback.mjs` como coordinador offline no conectado al Worker. Devuelve el historial reciente sin cambios ante timeout, error, salida inválida, tamaño excesivo o fallo del validador. No tiene reintentos ni persistencia.
 - El callback de resumen recibe AbortSignal; su cancelación efectiva en Workers AI sigue sin verificarse. Por ello G6 queda parcial y el módulo no se conecta a la ruta real.
 - G2 queda parcial: se amplió la cobertura de fixtures, pero no se han producido ni calificado candidatos. G3, G4 y G5 siguen sin ejecutarse; G7 es parcial; G8 requiere autorización explícita. G1 sigue bloqueada por revisión independiente.
+## Procedencia de candidatos y telemetría real de uso — 27 de diciembre de 2026
+
+- Se añadió `summary_fidelity.mjs`, un validador JS de estructura y citas exactas para candidatos de resumen. La suite verifica campos desconocidos, cobertura, citas inventadas, índices fuera de rango, evidencia no vinculada y exceso de tamaño.
+- La suite de fallback ahora conecta el validador a una prueba negativa: una cita inventada hace que el sistema descarte el resumen y mantenga el historial reciente sin alterarlo.
+- Se añadieron pruebas CI específicas para el validador de fidelidad. Este comprueba procedencia literal, no implicación semántica.
+- La documentación oficial del modelo Mistral LoRA expone `usage.prompt_tokens`, `usage.completion_tokens` y `usage.total_tokens`. El Worker y la interfaz ahora conservan/muestran solo esos valores si realmente llegan y son válidos; se eliminó la fabricación de `finish_reason`.
+- G6 permanece parcial por no estar conectada la inferencia de resumen ni demostrada la cancelación real del proveedor. G3–G5 siguen sin ejecutar; no se activó memoria ni se desplegó el Worker.
