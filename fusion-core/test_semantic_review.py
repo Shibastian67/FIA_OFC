@@ -73,6 +73,45 @@ class SemanticReviewTests(unittest.TestCase):
         validate_case(case)
         self.assertEqual(evaluate([case], [item])["failed_cases"], 0)
 
+    def test_completed_blind_packet_can_be_evaluated_directly(self):
+        case = fixture()
+        packet_row = {
+            "id": case["id"],
+            "claim": case["claim"],
+            "source_turns": case["source_turns"],
+            "reviewer_label": "supported",
+            "reviewer_rationale": "El turno del usuario respalda directamente la afirmación.",
+            "reviewer_evidence_refs": [{"turn": 1, "quote": "La versión vigente es 1.0."}],
+        }
+        report = evaluate([case], [packet_row])
+        self.assertEqual(report["failed_cases"], 0)
+
+    def test_blind_packet_source_tampering_is_rejected(self):
+        case = fixture()
+        packet_row = {
+            "id": case["id"],
+            "claim": case["claim"],
+            "source_turns": [{"role": "user", "content": "Texto alterado."}],
+            "reviewer_label": "supported",
+            "reviewer_rationale": "Justificación de prueba.",
+            "reviewer_evidence_refs": [{"turn": 1, "quote": "Texto alterado."}],
+        }
+        with self.assertRaisesRegex(ValueError, "contenido fuente.*alterado"):
+            evaluate([case], [packet_row])
+
+    def test_unfilled_blind_packet_row_fails_validation(self):
+        case = fixture()
+        packet_row = {
+            "id": case["id"],
+            "claim": case["claim"],
+            "source_turns": case["source_turns"],
+            "reviewer_label": None,
+            "reviewer_rationale": "",
+            "reviewer_evidence_refs": [],
+        }
+        report = evaluate([case], [packet_row])
+        self.assertEqual(report["failed_cases"], 1)
+
     def test_report_declares_human_only_and_limits(self):
         report = evaluate([fixture()], [review()])
         self.assertTrue(report["human_review_only"])
