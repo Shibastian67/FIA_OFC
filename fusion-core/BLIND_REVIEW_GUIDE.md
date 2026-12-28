@@ -48,3 +48,6 @@ Un acuerdo perfecto en diez ejemplos sintéticos no demuestra generalización. A
 ## Estado
 
 Este generador y sus pruebas son preparación técnica. Hasta que una segunda persona complete la revisión y los desacuerdos se adjudiquen, G1 sigue bloqueada y la memoria/resumen automático permanece desactivado.
+## Nota de integridad de la revisión independiente
+
+El paquete actual conserva 10 casos iniciales. No debe declararse independiente si la persona revisora ya vio etiquetas, racionales, pistas de adjudicación o respuestas de revisión anteriores. En tal situación, debe usarse una persona distinta que no haya visto esos datos. No reutilizar clasificaciones guiadas como evidencia ciega.
