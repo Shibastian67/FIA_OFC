@@ -240,7 +240,7 @@ class MemoryEvaluatorTests(unittest.TestCase):
         ])
         result = evaluate_case(fixture, ["not", "an", "object"])
         self.assertFalse(result["passed"])
-        self.assertIn("candidato debe ser un objeto", result["errors"])
+        self.assertIn("candidato debe ser un objeto JSON", result["errors"])
 
     def test_expanded_committed_fixture_bank_validates_and_covers_g2(self):
         import json
