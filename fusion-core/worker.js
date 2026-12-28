@@ -162,6 +162,18 @@ function selectRecentContext(messages, preset) {
   };
 }
 
+function normalizeUsage(usage) {
+  if (!usage || typeof usage !== "object" || Array.isArray(usage)) return null;
+  const normalized = {};
+  for (const field of ["prompt_tokens", "completion_tokens", "total_tokens"]) {
+    const value = usage[field];
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      normalized[field] = value;
+    }
+  }
+  return Object.keys(normalized).length ? normalized : null;
+}
+
 function readinessDetail(env) {
   if (!env.AI) return "Falta configurar el binding de Workers AI.";
   if (!env.FUSION_LORA_ID) return "Falta configurar el identificador del adaptador LoRA.";
@@ -293,6 +305,7 @@ export default {
         }, 502, headers);
       }
 
+      const usage = normalizeUsage(result?.usage);
       return json({
         id: "fusion-core-" + requestId,
         object: "chat.completion",
@@ -303,6 +316,7 @@ export default {
           inference: Number(inferenceMs.toFixed(1)),
           total: Number(totalMs.toFixed(1)),
         },
+        ...(usage ? { usage } : {}),
         context: {
           input_messages: messages.length,
           retained_messages: conversation.length,
