@@ -172,3 +172,13 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - Se generó y añadió `fusion-core/blind_review_packet.jsonl` con 10 filas JSONL, sin etiquetas de referencia, categorías, racionales ni evidencias preseleccionadas. Esto permite que una persona revisora lo abra desde GitHub sin ejecutar Python.
 - `BLIND_REVIEW_GUIDE.md` ahora explica cómo compartir el paquete y cómo completar la revisión. Se añadió una prueba que compara el paquete comprometido con los fixtures actuales para detectar desfases.
 - La CI push #197 terminó con `success` sobre el commit `cd2016a0e4f67c5a35fff9dc3cf1b8634a130a79`; las 15 etapas aprobaron, incluida la prueba de que el paquete comprometido coincide exactamente con los fixtures actuales: https://github.com/Shibastian67/FIA_OFC/actions/runs/52173878073. La puerta G1 no cambia: sigue requiriendo revisión real por una segunda persona y adjudicación de discrepancias.
+
+## Correcciones de validación y cierre técnico de revisión — 27 de diciembre de 2026
+
+- El Worker ahora rechaza cuerpos JSON cuyo valor raíz no sea un objeto, con HTTP 400 antes de cualquier llamada a Workers AI. Se añadió una prueba para el valor `null`.
+- Se eliminó el `finish_reason: "stop"` fijo de la respuesta. El Worker ya no afirma un motivo de finalización que no haya confirmado el proveedor; la prueba verifica que el campo no se fabrique.
+- `semantic_review.py` ahora acepta directamente el paquete ciego completado, mapea los campos `reviewer_*` y verifica que `claim` y `source_turns` no hayan sido alterados antes de comparar etiquetas.
+- Se añadieron pruebas para paquete completado, paquete sin completar y manipulación de su contenido fuente. La guía documenta el comando de validación, que debe ejecutarse solo después de completar todas las revisiones independientes.
+- **CI verificada:** push #206 y pull request #207 terminaron con `success` en el HEAD `e991866419287ba61c456d05b01d1bb435e8be0a`; los 15 pasos de validación aprobaron en ambas ejecuciones. Push: https://github.com/Shibastian67/FIA_OFC/actions/runs/52225983110. PR: https://github.com/Shibastian67/FIA_OFC/actions/runs/52225989162.
+- **Estado de G1:** continúa bloqueada. La revisión conversacional anterior recibió orientación y SR01 tuvo exposición de su etiqueta; esos resultados no deben presentarse como revisión ciega independiente. Se requiere una revisión nueva, sin pistas, por una persona independiente.
+- **Estado de producción:** PR #1 sigue abierto como borrador, sin fusionar. `main` no se modificó; no se desplegó Worker, no se llamó a inferencia real y no se alteraron recursos de Cloudflare.
