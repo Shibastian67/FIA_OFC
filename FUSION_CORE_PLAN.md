@@ -182,3 +182,10 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - **CI verificada:** push #206 y pull request #207 terminaron con `success` en el HEAD `e991866419287ba61c456d05b01d1bb435e8be0a`; los 15 pasos de validación aprobaron en ambas ejecuciones. Push: https://github.com/Shibastian67/FIA_OFC/actions/runs/52225983110. PR: https://github.com/Shibastian67/FIA_OFC/actions/runs/52225989162.
 - **Estado de G1:** continúa bloqueada. La revisión conversacional anterior recibió orientación y SR01 tuvo exposición de su etiqueta; esos resultados no deben presentarse como revisión ciega independiente. Se requiere una revisión nueva, sin pistas, por una persona independiente.
 - **Estado de producción:** PR #1 sigue abierto como borrador, sin fusionar. `main` no se modificó; no se desplegó Worker, no se llamó a inferencia real y no se alteraron recursos de Cloudflare.
+## Ampliación de cobertura y fallback aislado — 27 de diciembre de 2026
+
+- El banco de evaluación temporal de memoria se amplió a 16 fixtures. M011–M016 cubren corrección indirecta multivuelta, preferencia temporal, intención ambigua, salida de herramienta frente a inferencia real, conflicto no resuelto entre usuario y herramienta y corrección de una afirmación del asistente.
+- Se endureció `evaluate_memory.py`: exige esquema estricto de casos y checks, roles permitidos, IDs de candidato válidos y manejo explícito de candidatos no objeto. Se añadieron pruebas para estos límites y para la cobertura de G2.
+- Se añadió `summary_fallback.mjs` como coordinador offline no conectado al Worker. Devuelve el historial reciente sin cambios ante timeout, error, salida inválida, tamaño excesivo o fallo del validador. No tiene reintentos ni persistencia.
+- El callback de resumen recibe AbortSignal; su cancelación efectiva en Workers AI sigue sin verificarse. Por ello G6 queda parcial y el módulo no se conecta a la ruta real.
+- G2 queda parcial: se amplió la cobertura de fixtures, pero no se han producido ni calificado candidatos. G3, G4 y G5 siguen sin ejecutarse; G7 es parcial; G8 requiere autorización explícita. G1 sigue bloqueada por revisión independiente.
