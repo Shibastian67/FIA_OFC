@@ -33,6 +33,14 @@ El archivo de salida se crea en modo exclusivo: si ya existe, el programa se det
 
 ## Después de la revisión
 
+Cuando las 10 filas estén completas, conserva el paquete original revisado y ejecuta el validador directamente sobre ese archivo:
+
+```bash
+python semantic_review.py --cases semantic_review_cases.jsonl --reviews blind_review_packet.jsonl --report-out semantic_review_report.json
+```
+
+El validador acepta los campos `reviewer_*` del paquete y comprueba que `claim` y `source_turns` sigan coincidiendo con los fixtures. No ejecutes esta comparación hasta terminar todas las etiquetas independientes, porque el informe revela coincidencias y desacuerdos con las referencias iniciales.
+
 Comparar las etiquetas independientes con las iniciales, investigar cada desacuerdo y documentar una adjudicación. No cambiar el fixture de referencia solo para aumentar coincidencias. Conservar el paquete original y la respuesta del revisor como artefactos de auditoría, sin incluir conversaciones privadas ni secretos.
 
 Un acuerdo perfecto en diez ejemplos sintéticos no demuestra generalización. Ampliar el banco con conversaciones multivuelta y casos indirectos antes de considerar cualquier activación.
