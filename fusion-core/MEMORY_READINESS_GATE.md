@@ -15,7 +15,7 @@ Fusion Core puede conservar el historial reciente y descartar turnos antiguos co
 | G3 — Candidatos | Evaluar resúmenes candidatos creados a partir de fixtures sintéticos; no usar chats reales ni secretos. | NO EJECUTADO |
 | G4 — Fidelidad | Cero errores críticos en IDs, versiones, negaciones, decisiones vigentes, restricciones, atribución de rol y contenido citado. | NO MEDIDO |
 | G5 — Comparación | Evaluación A/B contra el historial reciente sin resumen; revisión humana ciega y registro de omisiones/alucinaciones. | NO EJECUTADO |
-| G6 — Fallback | Pruebas de timeout, salida inválida, resumen excesivo, cita inválida y error del proveedor; siempre responder con historial reciente sin resumen. | PARCIAL: coordinador offline + pruebas; falta integración/cancelación real del proveedor y cita inválida mediante validador |
+| G6 — Fallback | Pruebas de timeout, salida inválida, resumen excesivo, cita inválida y error del proveedor; siempre responder con historial reciente sin resumen. | PARCIAL: coordinador + validador de citas + pruebas offline; falta integración/cancelación real del proveedor |
 | G7 — Operación | Una sola llamada acotada únicamente cuando el contexto antiguo vaya a descartarse; límite de latencia/salida; sin reintentos ni persistencia. | DISEÑO PARCIAL |
 | G8 — Autorización | Aprobación explícita antes de habilitar cualquier llamada real de resumen o despliegue. | NO SOLICITADA |
 
@@ -64,3 +64,9 @@ Solo después de aprobar G1–G7 y recibir autorización:
 - Se añadió `summary_fallback.mjs`, un coordinador aislado que devuelve el historial reciente original cuando la generación falla, excede tiempo/tamaño, produce una forma inválida o no supera una función de validación. Tiene timeout, AbortSignal, sin reintentos ni persistencia, y pruebas offline.
 - El coordinador no está importado por `worker.js`, no llama a Cloudflare Workers AI y no forma parte de la ruta de inferencia. AbortSignal solo puede cancelar el trabajo del proveedor si el adaptador futuro lo respeta; la compatibilidad/cancelación de Workers AI no se ha demostrado aquí.
 - G6 queda **parcial**: falta probar la integración real del proveedor, cita inválida dentro del contrato final y confirmación de cancelación/latencia. G3–G5 siguen sin ejecutarse; G7 permanece parcial y G8 no está autorizada.
+## Verificación de procedencia para candidatos — 27 de diciembre de 2026
+
+- Se añadió `summary_fidelity.mjs`, validador JS de forma del resumen, cobertura de turnos, valores permitidos y citas literales contra la fuente. Rechaza campos desconocidos, citas inventadas, índices fuera de rango, evidencia desligada de una afirmación y resúmenes excesivos.
+- Se conectó este validador al test del coordinador de fallback: una cita que no aparece en el historial hace que se descarte el candidato y se devuelva el historial reciente original.
+- El validador demuestra estructura y procedencia literal; no demuestra que una cita implique semánticamente la afirmación ni resuelve atribución temporal/rol. Esa comprobación sigue siendo humana.
+- G6 continúa parcial: la capa de proveedor no está conectada y no se ha demostrado cancelación real de `env.AI.run` al vencer un timeout.
