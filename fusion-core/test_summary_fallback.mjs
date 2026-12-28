@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildContextWithFallback } from "./summary_fallback.mjs";
+import { validateSummaryCandidate } from "./summary_fidelity.mjs";
 
 const recentMessages = Object.freeze([
   Object.freeze({ role: "user", content: "Pregunta actual" }),
@@ -82,6 +83,32 @@ test("descarta candidatos que no superan la validación estructural", async () =
     validateSummary: async () => false,
   });
   assert.equal(result.mode, "recent_history");
+  assert.equal(result.fallbackReason, "summary_validation_failed");
+});
+
+test("una cita inventada hace que el fallback conserve el historial sin resumir", async () => {
+  const candidate = {
+    entities: [],
+    decisions: [],
+    constraints: [],
+    open_tasks: [],
+    exact_values: ["version 9.9"],
+    uncertainties: [],
+    covered_turns: { start: 1, end: 1 },
+    evidence: [{
+      field: "exact_values",
+      value: "version 9.9",
+      quotes: [{ turn: 1, text: "version 9.9" }],
+    }],
+  };
+  const result = await buildContextWithFallback({
+    recentMessages,
+    summarize: async () => candidate,
+    validateSummary: async (value, messages) =>
+      validateSummaryCandidate(value, messages).valid,
+  });
+  assert.equal(result.mode, "recent_history");
+  assert.equal(result.recentMessages, recentMessages);
   assert.equal(result.fallbackReason, "summary_validation_failed");
 });
 
