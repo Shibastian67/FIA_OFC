@@ -9,6 +9,7 @@ Esta rama añade medición por solicitud sin desplegar cambios al Worker de prod
 - `request_id`: UUID generado por el Worker para correlacionar una solicitud y su respuesta.
 - `timing_ms.inference`: duración de la llamada a `env.AI.run`, medida dentro del Worker.
 - `timing_ms.total`: duración del procesamiento medida desde justo antes de la inferencia hasta inmediatamente antes de construir la respuesta HTTP; no incluye serialización ni transferencia de red.
+- `usage`: contadores `prompt_tokens`, `completion_tokens` y `total_tokens`, únicamente cuando el contrato del modelo los devuelve como números finitos no negativos. El Worker filtra cualquier otro campo y no calcula contadores ausentes.
 - `X-Fusion-Request-Id`: el mismo identificador en el encabezado HTTP.
 - `Server-Timing`: métricas `inference` y `total` para herramientas de diagnóstico compatibles. Los encabezados quedan expuestos explícitamente mediante CORS para el origen autorizado.
 
@@ -18,7 +19,7 @@ La interfaz muestra además el tiempo de ida y vuelta observado por el navegador
 
 - No se registran prompts, respuestas, claves, encabezados Authorization ni identificadores de usuario.
 - No se expone el mensaje interno de excepción del proveedor.
-- No se inventa uso de tokens ni motivo de finalización: Workers AI no entrega esos campos de forma uniforme en el contrato que consume este Worker.
+- No se inventan contadores ausentes ni un motivo de finalización. El esquema síncrono documentado para el modelo Mistral LoRA devuelve `response` y `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`), pero no define `finish_reason`; el Worker conserva solo los tres contadores permitidos cuando llegan válidos.
 - La duración `inference` representa el tiempo de espera de `AI.run`, no necesariamente tiempo puro de cómputo del modelo.
 - El endpoint `/api/health` no ejecuta inferencia ni cambia su comportamiento.
 
@@ -65,3 +66,6 @@ La respuesta exitosa de `/api/chat` incluye un objeto `context` con:
 - `character_budget`: presupuesto máximo configurado (18.000).
 
 La interfaz muestra estos contadores junto a las métricas de tiempo. Son contadores de volumen, no una medida de tokens ni una evaluación semántica de la información perdida. No se envía contenido del historial en los metadatos ni se registra en logs. La telemetría permite observar cuándo hubo descarte, pero no demuestra que el contexto retenido sea suficiente para responder correctamente.
+
+
+La interfaz muestra los contadores de tokens proporcionados por el servidor, separados en entrada, salida y total. Si el proveedor omite `usage` o los campos no son válidos, no se muestra una estimación. El mock de CI verifica el filtrado; solo una inferencia real podrá confirmar qué contadores devuelve el adaptador registrado.
