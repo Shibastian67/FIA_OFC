@@ -15,6 +15,7 @@ from typing import Any
 LABELS = {"supported", "contradicted", "insufficient_context", "ambiguous"}
 CASE_KEYS = {"id", "category", "source_turns", "claim", "evidence", "expected_label", "rationale"}
 REVIEW_KEYS = {"id", "label", "rationale", "evidence_refs"}
+BLIND_PACKET_KEYS = {"id", "claim", "source_turns", "reviewer_label", "reviewer_rationale", "reviewer_evidence_refs"}
 MAX_RATIONALE_CHARS = 1000
 
 
@@ -106,9 +107,35 @@ def validate_review(review: Any, case: dict[str, Any]) -> list[str]:
     return errors
 
 
+def normalize_review_rows(
+    reviews: list[dict[str, Any]], cases: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Accept either normalized reviews or completed rows from blind_review_packet.jsonl."""
+    cases_by_id = {case["id"]: case for case in cases}
+    normalized = []
+    for review in reviews:
+        if not isinstance(review, dict) or set(review) != BLIND_PACKET_KEYS:
+            normalized.append(review)
+            continue
+        case = cases_by_id.get(review.get("id"))
+        if case is None:
+            normalized.append(review)
+            continue
+        if review.get("claim") != case["claim"] or review.get("source_turns") != case["source_turns"]:
+            raise ValueError(f"{review['id']}: el contenido fuente del paquete ciego fue alterado")
+        normalized.append({
+            "id": review["id"],
+            "label": review["reviewer_label"],
+            "rationale": review["reviewer_rationale"],
+            "evidence_refs": review["reviewer_evidence_refs"],
+        })
+    return normalized
+
+
 def evaluate(cases: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> dict[str, Any]:
     for case in cases:
         validate_case(case)
+    reviews = normalize_review_rows(reviews, cases)
     case_ids = [case["id"] for case in cases]
     if any(not isinstance(review, dict) for review in reviews):
         raise ValueError("cada revisión debe ser un objeto")
