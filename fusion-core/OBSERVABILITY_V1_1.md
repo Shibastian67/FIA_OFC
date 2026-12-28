@@ -69,3 +69,8 @@ La interfaz muestra estos contadores junto a las métricas de tiempo. Son contad
 
 
 La interfaz muestra los contadores de tokens proporcionados por el servidor, separados en entrada, salida y total. Si el proveedor omite `usage` o los campos no son válidos, no se muestra una estimación. El mock de CI verifica el filtrado; solo una inferencia real podrá confirmar qué contadores devuelve el adaptador registrado.
+## Métricas de uso del modelo
+
+El contrato síncrono documentado para `@cf/mistral/mistral-7b-instruct-v0.2-lora` incluye `usage.prompt_tokens`, `usage.completion_tokens` y `usage.total_tokens`. El Worker conserva únicamente esos campos cuando son números finitos y no negativos; los omite cuando no se reciben o son inválidos. La interfaz los muestra como contadores suministrados por el proveedor, no como estimaciones. El esquema documentado no define `finish_reason`, por lo que el Worker ya no devuelve un valor fijo para ese campo.
+
+Referencia: https://developers.cloudflare.com/workers-ai/models/mistral-7b-instruct-v0.2-lora/ (esquema de salida síncrona consultado el 27 de diciembre de 2026).
