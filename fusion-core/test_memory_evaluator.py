@@ -1,6 +1,6 @@
 import unittest
 
-from evaluate_memory import evaluate, evaluate_case, validate_summary_shape
+from evaluate_memory import evaluate, evaluate_case, validate_case as validate_memory_case, validate_summary_shape
 
 
 def evidence_for(field, values, quote_texts):
@@ -242,6 +242,24 @@ class MemoryEvaluatorTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertIn("candidato debe ser un objeto", result["errors"])
 
+    def test_expanded_committed_fixture_bank_validates_and_covers_g2(self):
+        import json
+        from pathlib import Path
+
+        path = Path(__file__).with_name("memory_eval_cases.jsonl")
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        for row in rows:
+            validate_memory_case(row)
+        self.assertEqual(len(rows), 16)
+        categories = {row["category"] for row in rows}
+        self.assertTrue({
+            "indirect_correction_multiturn",
+            "temporary_preference_multiturn",
+            "ambiguous_future_intent",
+            "tool_output_and_user_attribution",
+            "unresolved_tool_user_conflict",
+            "assistant_claim_rejected_by_user",
+        }.issubset(categories))
     def test_report_explicitly_requires_semantic_review(self):
         fixture = case("X7", "review_gate", EMPTY_CHECKS, [
             {"role": "user", "content": "source"},
