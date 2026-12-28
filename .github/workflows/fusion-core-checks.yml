@@ -70,6 +70,10 @@ jobs:
         working-directory: fusion-core
         run: node --test test_summary_fallback.mjs
 
+      - name: Run summary fidelity unit tests
+        working-directory: fusion-core
+        run: node --test test_summary_fidelity.mjs
+
       - name: Run frontend gateway-state tests
         working-directory: fusion-core
         run: node --test test_frontend_health.mjs
