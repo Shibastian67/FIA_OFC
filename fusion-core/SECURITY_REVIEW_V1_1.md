@@ -1,7 +1,7 @@
 # Revisión de seguridad de Fusion Core V1.1
 
 Fecha: 28 de diciembre de 2026  
-Alcance: inspección estática de `index.html`, `fusion-core/worker.js` y documentación de la rama. No incluye auditoría de configuración interna de Cloudflare, logs privados, secretos ni pruebas de penetración.
+Alcance: inspección estática de `index.html`, `fusion-core/worker.js` y documentación, más lectura de configuración de Cloudflare limitada a nombres/tipos de bindings y estado de despliegue. No incluye lectura de valores secretos, revisión de logs privados ni pruebas de penetración.
 
 ## Hallazgos
 
