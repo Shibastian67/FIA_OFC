@@ -167,7 +167,7 @@ function normalizeUsage(usage) {
   const normalized = {};
   for (const field of ["prompt_tokens", "completion_tokens", "total_tokens"]) {
     const value = usage[field];
-    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
       normalized[field] = value;
     }
   }
