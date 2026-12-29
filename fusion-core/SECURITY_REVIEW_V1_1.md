@@ -75,3 +75,11 @@ Consulta de solo lectura a Cloudflare API y diagrama del Worker desplegado:
 La configuración confirma que el Worker está habilitado para inferencia de chat, pero no demuestra que cada solicitud de inferencia sea exitosa ni mide calidad del modelo. La rama V1.1 no coincide automáticamente con el despliegue activo: los cambios del PR siguen sin desplegarse.
 
 Esta verificación no leyó valores secretos ni modificó recursos. No confirmó la rotación de FUSION_CLIENT_KEY.
+
+
+### S7 — La rama main no tiene protección ni checks obligatorios
+La consulta de solo lectura a GitHub devolvió `protected=false` y una lista vacía de checks requeridos para `main`.
+
+**Impacto:** un push directo o un merge futuro podría evitar el flujo de revisión y las CI obligatorias del PR. El PR #1 está en borrador y no se ha fusionado, pero esa condición no es una protección de la rama.
+
+**Mitigación recomendada:** antes de permitir merges de producción, crear una ruleset/branch protection para `main` que requiera pull request, aprobaciones apropiadas y CI de push/pull_request. No se cambió la configuración de GitHub durante esta auditoría.
