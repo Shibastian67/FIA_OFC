@@ -1,6 +1,6 @@
 # Fusion Core — plan de arquitectura
 
-Estado: gateway desplegado y protegido; modelo LoRA aún no entrenado ni registrado. La inferencia permanece desactivada.
+Estado histórico de la arquitectura inicial; consultar «Estado operativo vigente» más abajo para la configuración actual.
 
 ## Objetivo
 Fusion IA será un asistente personal, privado y pensado para usarse desde Android. La aplicación móvil será el cliente; el modelo y las herramientas se ejecutarán detrás de un servidor seguro. OpenRouter no será el cerebro principal.
@@ -196,6 +196,23 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - Se añadieron pruebas CI específicas para el validador de fidelidad. Este comprueba procedencia literal, no implicación semántica.
 - La documentación oficial del modelo Mistral LoRA expone `usage.prompt_tokens`, `usage.completion_tokens` y `usage.total_tokens`. El Worker y la interfaz ahora conservan/muestran solo esos valores si realmente llegan y son válidos; se eliminó la fabricación de `finish_reason`.
 - G6 permanece parcial por no estar conectada la inferencia de resumen ni demostrada la cancelación real del proveedor. G3–G5 siguen sin ejecutar; no se activó memoria ni se desplegó el Worker.
+
+## Estado operativo vigente — 29 de diciembre de 2026
+
+Esta sección prevalece sobre el estado histórico fechado anteriormente en este documento.
+
+- Repositorio: `Shibastian67/FIA_OFC`.
+- Rama: `fusion-core-v1.1-phase1-observability`.
+- HEAD: `9f45d5f48c3e088ce917952838c58aab3e2c4c4b`.
+- PR #1: abierto, en borrador, sin fusionar; base `main` en `8e9674a26cb99fd27a76046aadafd8a66026872d`.
+- CI #282 (push) y #283 (pull_request): `success`, 19 pasos completados en ambas ejecuciones sobre HEAD.
+- `main` permanece sin modificar y no tiene branch protection ni checks obligatorios.
+- Cloudflare: Worker `fusion-ia-server` activo; la inspección de solo lectura del 28-dic encontró `AI`, `FUSION_AI_ENABLED=true`, `FUSION_LORA_ID` y el secreto `FUSION_CLIENT_KEY` por nombre/tipo. No se leyó el valor secreto. La rama V1.1 no está desplegada.
+- La inferencia está habilitada en la configuración del Worker, pero esta auditoría no ejecutó una solicitud real de chat ni midió calidad del modelo. El endpoint health no demuestra inferencia exitosa.
+- No se habilitó memoria persistente ni resúmenes automáticos. Los módulos de fallback y fidelidad siguen aislados, sin integración en el Worker.
+- G1 sigue bloqueada hasta que una segunda persona independiente complete V3 sin recibir etiquetas/racionales y se adjudiquen los desacuerdos. G2 es parcial; G3–G5 no medidas; G6–G7 parciales; G8 no autorizada.
+
+**Límites de esta fase:** CI verde significa que pasaron las comprobaciones automatizadas incluidas, no que el modelo razone correctamente ni que los resúmenes sean seguros. No fusionar ni desplegar sin revisión y autorización explícitas.
 
 ## Estado consolidado de Fusion Core V1.1 — verificado el 28 de diciembre de 2026
 
