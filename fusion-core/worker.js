@@ -2,7 +2,10 @@ const ALLOWED_ORIGIN = "https://shibastian67.github.io";
 const BASE_MODEL = "@cf/mistral/mistral-7b-instruct-v0.2-lora";
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 10000;
-const MAX_TOTAL_CHARS = 30000;
+const MAX_INPUT_CHARS = 200000;
+const MAX_BODY_BYTES = 1300000;
+// Character budget, not a tokenizer-derived token budget. Includes the injected prompt.
+const MAX_CONTEXT_CHARS = 18000;
 const MAX_OUTPUT_TOKENS = 256;
 
 const SYSTEM_PROMPT = (
@@ -32,14 +35,32 @@ function corsHeaders() {
     "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Expose-Headers": "X-Fusion-Request-Id, Server-Timing",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
     "Cache-Control": "no-store",
   };
 }
 
-function json(data, status = 200) {
-  return Response.json(data, { status, headers: corsHeaders() });
+function json(data, status = 200, extraHeaders = {}) {
+  return Response.json(data, {
+    status,
+    headers: { ...corsHeaders(), ...extraHeaders },
+  });
+}
+
+function diagnosticHeaders(requestId, inferenceMs, totalMs) {
+  const serverTiming = [];
+  if (Number.isFinite(inferenceMs)) {
+    serverTiming.push(`inference;dur=${inferenceMs.toFixed(1)}`);
+  }
+  if (Number.isFinite(totalMs)) {
+    serverTiming.push(`total;dur=${totalMs.toFixed(1)}`);
+  }
+  return {
+    "X-Fusion-Request-Id": requestId,
+    ...(serverTiming.length ? { "Server-Timing": serverTiming.join(", ") } : {}),
+  };
 }
 
 async function safeEqual(left, right) {
@@ -67,6 +88,90 @@ function ready(env) {
     !!env.FUSION_CLIENT_KEY &&
     !!env.FUSION_LORA_ID &&
     !!env.AI;
+}
+
+async function readJsonBody(request) {
+  if (!request.body) return { ok: false, status: 400 };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
+
+function selectRecentContext(messages, preset) {
+  // Each user message begins a turn; following assistant messages belong to it.
+  // Keep a contiguous suffix of complete turns so old context is never cut mid-turn.
+  const firstUserIndex = messages.findIndex(item => item.role === "user");
+  const turns = [];
+  for (const message of messages.slice(firstUserIndex)) {
+    if (message.role === "user") turns.push([message]);
+    else if (turns.length) turns[turns.length - 1].push(message);
+  }
+
+  const injectedPrefix = SYSTEM_PROMPT + "\n\n" + preset.instruction + "\n\n";
+  let usedChars = injectedPrefix.length;
+  const retainedTurns = [];
+
+  for (let index = turns.length - 1; index >= 0; index--) {
+    const turnChars = turns[index].reduce((sum, item) => sum + item.content.length, 0);
+    if (usedChars + turnChars > MAX_CONTEXT_CHARS) break;
+    retainedTurns.unshift(turns[index]);
+    usedChars += turnChars;
+  }
+
+  if (!retainedTurns.length) return null;
+
+  const conversation = retainedTurns.flat().map(item => ({ ...item }));
+  conversation[0] = {
+    role: "user",
+    content: injectedPrefix + conversation[0].content,
+  };
+  return {
+    messages: conversation,
+    chars: usedChars,
+    droppedMessages: messages.length - conversation.length,
+  };
+}
+
+function normalizeUsage(usage) {
+  if (!usage || typeof usage !== "object" || Array.isArray(usage)) return null;
+  const normalized = {};
+  for (const field of ["prompt_tokens", "completion_tokens", "total_tokens"]) {
+    const value = usage[field];
+    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
+      normalized[field] = value;
+    }
+  }
+  return Object.keys(normalized).length ? normalized : null;
 }
 
 function readinessDetail(env) {
@@ -112,15 +217,27 @@ export default {
     if (!(await safeEqual(authorization, "Bearer " + env.FUSION_CLIENT_KEY)))
       return json({ error: "Acceso no autorizado." }, 401);
 
-    const contentLength = Number(request.headers.get("Content-Length") || 0);
-    if (contentLength > 40000)
-      return json({ error: "La solicitud supera el tamaño permitido." }, 413);
+    const contentLengthHeader = request.headers.get("Content-Length");
+    if (contentLengthHeader !== null) {
+      const contentLength = Number(contentLengthHeader);
+      if (!Number.isFinite(contentLength) || contentLength < 0)
+        return json({ error: "La longitud de la solicitud no es válida." }, 400);
+      if (contentLength > MAX_BODY_BYTES)
+        return json({ error: "La solicitud supera el tamaño permitido." }, 413);
+    }
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "El cuerpo de la solicitud no es JSON válido." }, 400);
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
+      const status = parsedBody.status;
+      return json({
+        error: status === 413
+          ? "La solicitud supera el tamaño permitido."
+          : "El cuerpo de la solicitud no es JSON válido.",
+      }, status);
+    }
+    const body = parsedBody.value;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "El cuerpo JSON debe ser un objeto." }, 400);
     }
 
     if (!Array.isArray(body.messages) ||
@@ -145,55 +262,84 @@ export default {
       messages.push({ role: item.role, content: item.content });
     }
 
-    if (totalChars > MAX_TOTAL_CHARS)
+    if (totalChars > MAX_INPUT_CHARS)
       return json({ error: "La conversación supera el tamaño permitido." }, 413);
 
-    // Mistral v0.2 only accepts user/assistant roles in the training chat template.
-    // Remove a truncated leading assistant turn so the template starts with a user.
-    const firstUserIndex = messages.findIndex(item => item.role === "user");
-    if (firstUserIndex < 0)
+    // The request must end with the current user turn.
+    if (!messages.some(item => item.role === "user"))
       return json({ error: "La conversación debe incluir al menos un mensaje del usuario." }, 400);
+    if (messages[messages.length - 1].role !== "user")
+      return json({ error: "El último mensaje debe ser del usuario." }, 400);
 
-    const conversation = messages.slice(firstUserIndex);
     const preset = EFFORT_PRESETS[effort];
-    const firstUser = conversation.findIndex(item => item.role === "user");
-    conversation[firstUser] = {
-      role: "user",
-      content: SYSTEM_PROMPT + "\n\n" + preset.instruction + "\n\n" + conversation[firstUser].content,
-    };
+    const context = selectRecentContext(messages, preset);
+    if (!context)
+      return json({ error: "El mensaje actual supera el presupuesto de contexto permitido." }, 413);
+    const conversation = context.messages;
 
     const maxTokens = Math.min(preset.max_tokens, MAX_OUTPUT_TOKENS);
+    const requestId = crypto.randomUUID();
+    const requestStartedAt = performance.now();
+    let inferenceMs = null;
     try {
+      const inferenceStartedAt = performance.now();
       const result = await env.AI.run(BASE_MODEL, {
         messages: conversation,
         max_tokens: maxTokens,
         temperature: 0.7,
         lora: env.FUSION_LORA_ID,
       });
+      inferenceMs = performance.now() - inferenceStartedAt;
 
       const answer = typeof result?.response === "string"
         ? result.response
         : typeof result?.result === "string" ? result.result : "";
 
-      if (!answer.trim())
-        return json({ error: "Fusion Core no devolvió una respuesta válida." }, 502);
+      const totalMs = performance.now() - requestStartedAt;
+      const headers = diagnosticHeaders(requestId, inferenceMs, totalMs);
+      if (!answer.trim()) {
+        return json({
+          error: "Fusion Core no devolvió una respuesta válida.",
+          request_id: requestId,
+          timing_ms: { inference: inferenceMs, total: Number(totalMs.toFixed(1)) },
+        }, 502, headers);
+      }
 
+      const usage = normalizeUsage(result?.usage);
       return json({
-        id: "fusion-core-" + crypto.randomUUID(),
+        id: "fusion-core-" + requestId,
         object: "chat.completion",
         model: "fusion-core-custom-lora",
         effort,
+        request_id: requestId,
+        timing_ms: {
+          inference: Number(inferenceMs.toFixed(1)),
+          total: Number(totalMs.toFixed(1)),
+        },
+        ...(usage ? { usage } : {}),
+        context: {
+          input_messages: messages.length,
+          retained_messages: conversation.length,
+          dropped_messages: context.droppedMessages,
+          content_characters: context.chars,
+          character_budget: MAX_CONTEXT_CHARS,
+        },
         choices: [{
           index: 0,
           message: { role: "assistant", content: answer.trim() },
-          finish_reason: "stop",
         }],
-      });
+      }, 200, headers);
     } catch {
+      const totalMs = performance.now() - requestStartedAt;
       return json({
         error: "No se pudo ejecutar el adaptador personalizado de Fusion Core.",
         detail: "Comprueba que el ID LoRA sea válido y compatible con el modelo base.",
-      }, 502);
+        request_id: requestId,
+        timing_ms: {
+          inference: Number.isFinite(inferenceMs) ? Number(inferenceMs.toFixed(1)) : null,
+          total: Number(totalMs.toFixed(1)),
+        },
+      }, 502, diagnosticHeaders(requestId, inferenceMs, totalMs));
     }
   },
 };

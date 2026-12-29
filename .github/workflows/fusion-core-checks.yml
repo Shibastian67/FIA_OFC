@@ -3,7 +3,7 @@ name: Fusion Core checks
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: ["**"]
     paths:
       - "fusion-core/**"
       - "index.html"
@@ -40,11 +40,31 @@ jobs:
 
       - name: Compile Python files
         working-directory: fusion-core
-        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py
+        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py evaluate_memory.py test_memory_evaluator.py semantic_review.py test_semantic_review.py test_semantic_review_v2.py test_blind_review_v3.py prepare_blind_review.py test_prepare_blind_review.py
 
       - name: Run evaluator unit tests
         working-directory: fusion-core
         run: python -m unittest -v test_evaluator.py
+
+      - name: Run memory evaluator unit tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_memory_evaluator.py
+
+      - name: Run semantic review unit tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_semantic_review.py
+
+      - name: Run V2 archival fixture tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_semantic_review_v2.py
+
+      - name: Run V3 answer-key-free blind packet tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_blind_review_v3.py
+
+      - name: Run blind review packet tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_prepare_blind_review.py
 
       - name: Check Worker syntax
         working-directory: fusion-core
@@ -53,6 +73,14 @@ jobs:
       - name: Run Worker unit tests
         working-directory: fusion-core
         run: node --test test_worker.mjs
+
+      - name: Run summary fallback unit tests
+        working-directory: fusion-core
+        run: node --test test_summary_fallback.mjs
+
+      - name: Run summary fidelity unit tests
+        working-directory: fusion-core
+        run: node --test test_summary_fidelity.mjs
 
       - name: Run frontend gateway-state tests
         working-directory: fusion-core
@@ -81,6 +109,8 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
+          from prepare_blind_review import build_packet
+          from semantic_review import validate_case
 
           notebook = json.loads(Path("colab_train.ipynb").read_text(encoding="utf-8"))
           assert notebook["nbformat"] == 4
@@ -93,6 +123,7 @@ jobs:
           for filename, required in [
               ("fusion_seed.jsonl", ("instruction", "response")),
               ("fusion_eval_cases.jsonl", ("id", "category", "prompt", "grading_criteria", "critical_failure")),
+              ("memory_eval_cases.jsonl", ("id", "category", "source_turns", "checks")),
           ]:
               rows = [json.loads(line) for line in Path(filename).read_text(encoding="utf-8").splitlines() if line.strip()]
               assert rows, f"{filename} está vacío"
@@ -104,7 +135,77 @@ jobs:
                   assert len(rows) >= 50, "Dataset por debajo del mínimo de entrenamiento"
               else:
                   ids = [row["id"] for row in rows]
-                  assert len(ids) == len(set(ids)), "Hay IDs duplicados en evaluación"
+                  assert len(ids) == len(set(ids)), "Hay IDs duplicados en " + filename
+                  if filename == "memory_eval_cases.jsonl":
+                      expected_checks = {"required_literals", "forbidden_literals", "required_decisions", "required_constraints", "required_tasks", "required_uncertainties"}
+                      for row in rows:
+                          assert expected_checks.issubset(row["checks"]), "Checks incompletos en caso de memoria"
+                          assert row["source_turns"], "Caso de memoria sin turnos de origen"
 
-          print("Notebook, dataset y casos de evaluación válidos.")
+          semantic_rows = [
+              json.loads(line)
+              for line in Path("semantic_review_cases.jsonl").read_text(encoding="utf-8").splitlines()
+              if line.strip()
+          ]
+          assert len(semantic_rows) >= 10, "Banco semántico legado por debajo del mínimo"
+          assert len({row["id"] for row in semantic_rows}) == len(semantic_rows), "IDs semánticos legados duplicados"
+          for row in semantic_rows:
+              validate_case(row)
+          assert {row["expected_label"] for row in semantic_rows} == {
+              "supported", "contradicted", "insufficient_context", "ambiguous"
+          }, "El banco semántico legado debe cubrir las cuatro etiquetas"
+
+          fresh_cases = [
+              json.loads(line)
+              for line in Path("semantic_review_cases_v2.jsonl").read_text(encoding="utf-8").splitlines()
+              if line.strip()
+          ]
+          assert len(fresh_cases) == 10, "El banco semántico V2 debe contener diez casos"
+          assert len({row["id"] for row in fresh_cases}) == len(fresh_cases), "IDs semánticos V2 duplicados"
+          assert {row["id"] for row in fresh_cases}.isdisjoint({row["id"] for row in semantic_rows}), "V2 reutiliza IDs heredados"
+          for row in fresh_cases:
+              validate_case(row)
+          assert {row["expected_label"] for row in fresh_cases} == {
+              "supported", "contradicted", "insufficient_context", "ambiguous"
+          }, "El banco semántico V2 debe cubrir las cuatro etiquetas"
+          blind_v2 = [
+              json.loads(line)
+              for line in Path("blind_review_packet_v2.jsonl").read_text(encoding="utf-8").splitlines()
+              if line.strip()
+          ]
+          assert blind_v2 == build_packet(fresh_cases), "El paquete V2 debe coincidir con sus fixtures históricos"
+          assert len(blind_v2) == 10, "El paquete V2 debe contener diez filas"
+
+          blind_v3 = [
+              json.loads(line)
+              for line in Path("blind_review_packet_v3.jsonl").read_text(encoding="utf-8").splitlines()
+              if line.strip()
+          ]
+          assert len(blind_v3) == 10, "El paquete ciego V3 debe contener diez filas"
+          assert [row["id"] for row in blind_v3] == [f"V3-{i:02d}" for i in range(1, 11)], "IDs del paquete V3 inválidos"
+          required_v3 = {"id", "claim", "source_turns", "reviewer_label", "reviewer_rationale", "reviewer_evidence_refs"}
+          forbidden_v3 = {"category", "evidence", "expected_label", "rationale"}
+          for row in blind_v3:
+              assert set(row) == required_v3, "Campos inesperados en paquete V3"
+              assert forbidden_v3.isdisjoint(row), "El paquete V3 contiene datos de respuesta"
+              assert row["reviewer_label"] is None and row["reviewer_rationale"] == "" and row["reviewer_evidence_refs"] == [], "Campos del revisor no están vacíos"
+              assert row["claim"].strip() and row["source_turns"], "Caso V3 incompleto"
+              for turn in row["source_turns"]:
+                  assert set(turn) == {"role", "content"} and turn["role"] in {"user", "assistant", "tool", "system"}, "Turno V3 inválido"
+                  assert isinstance(turn["content"], str), "Contenido de turno V3 inválido"
+
+          audit = Path("SEMANTIC_REVIEW_AUDIT.md").read_text(encoding="utf-8")
+          contamination = Path("SEMANTIC_REVIEW_CONTAMINATION_AUDIT.md").read_text(encoding="utf-8")
+          gate = Path("MEMORY_READINESS_GATE.md").read_text(encoding="utf-8")
+          protocol = Path("SEMANTIC_REVIEW_PROTOCOL.md").read_text(encoding="utf-8")
+          security = Path("SECURITY_REVIEW_V1_1.md").read_text(encoding="utf-8")
+          guide = Path("BLIND_REVIEW_GUIDE_V3.md").read_text(encoding="utf-8")
+          assert "no satisface el requisito de un segundo revisor humano independiente" in audit
+          assert "V2 — invalidado por exposición de la clave" in contamination
+          assert "NO APTO PARA ACTIVACIÓN" in gate
+          assert "No se usa un LLM como juez automático" in protocol
+          assert "sessionStorage" in security and "CORS" in security
+          assert "protected=false" in security and "checks requeridos" in security
+          assert "No debe consultar ni usar los paquetes V1/V2" in guide
+          print("Notebook, datasets, paquetes ciegos V1/V2/V3, auditorías y puertas de preparación válidos.")
           PY
