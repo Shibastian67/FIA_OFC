@@ -205,7 +205,8 @@ Esta sección prevalece sobre el estado histórico fechado anteriormente en este
 - Rama: `fusion-core-v1.1-phase1-observability`.
 - HEAD: `b01b3d4a64c2655e8e7924827c72240918537895`.
 - PR #1: abierto, en borrador, sin fusionar; base `main` en `8e9674a26cb99fd27a76046aadafd8a66026872d`.
-- CI #282 (push) y #283 (pull_request): `success`, 19 pasos completados en ambas ejecuciones sobre el commit anterior `9f45d5f`. Los cambios documentales posteriores (`743b98f` y `b01b3d4`) aún requieren su propia validación CI.
+- CI #287 (push) y #288 (pull_request): `success`, 23 pasos completados en ambas ejecuciones sobre el snapshot `a5ee9cb`.
+- CI #282 (push) y #283 (pull_request): `success`, 19 pasos completados sobre el commit anterior `9f45d5f`.
 - `main` permanece sin modificar y no tiene branch protection ni checks obligatorios.
 - Cloudflare: Worker `fusion-ia-server` activo; la inspección de solo lectura del 28-dic encontró `AI`, `FUSION_AI_ENABLED=true`, `FUSION_LORA_ID` y el secreto `FUSION_CLIENT_KEY` por nombre/tipo. No se leyó el valor secreto. La rama V1.1 no está desplegada.
 - La inferencia está habilitada en la configuración del Worker, pero esta auditoría no ejecutó una solicitud real de chat ni midió calidad del modelo. El endpoint health no demuestra inferencia exitosa.
