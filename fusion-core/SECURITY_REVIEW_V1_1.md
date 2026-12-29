@@ -83,3 +83,12 @@ La consulta de solo lectura a GitHub devolvió `protected=false` y una lista vac
 **Impacto:** un push directo o un merge futuro podría evitar el flujo de revisión y las CI obligatorias del PR. El PR #1 está en borrador y no se ha fusionado, pero esa condición no es una protección de la rama.
 
 **Mitigación recomendada:** antes de permitir merges de producción, crear una ruleset/branch protection para `main` que requiera pull request, aprobaciones apropiadas y CI de push/pull_request. No se cambió la configuración de GitHub durante esta auditoría.
+
+
+## Addendum de mitigación del cliente — 29 de diciembre de 2026
+
+Se modificó la rama V1.1 para que la interfaz ya no lea ni escriba `fusionIA_access_key` en `sessionStorage`. La clave se conserva únicamente en una variable JavaScript en memoria mientras la página permanece abierta; al recargar la página, el usuario debe introducirla otra vez. La interfaz y la prueba estática de GitHub Pages ahora verifican que no exista uso de `sessionStorage` para esta credencial.
+
+**Riesgo residual:** esto reduce la persistencia accidental, pero no convierte la clave en un secreto inaccesible al cliente. JavaScript del mismo origen, una XSS o una dependencia comprometida aún podrían leer la variable o interceptar el encabezado Authorization mientras la página está abierta. El historial sigue en `localStorage`. Para uso multiusuario o datos privados se necesita identidad/autorización del lado servidor, no solo una clave compartida en el navegador.
+
+Este cambio está en la rama del PR y no está desplegado. No se modificó Cloudflare ni se rotó `FUSION_CLIENT_KEY`.
