@@ -205,12 +205,14 @@ Esta sección prevalece sobre el estado histórico fechado anteriormente en este
 - Rama: `fusion-core-v1.1-phase1-observability`.
 - HEAD: consultar la SHA actual de la rama en [GitHub](https://github.com/Shibastian67/FIA_OFC/tree/fusion-core-v1.1-phase1-observability); esta nota evita fijar una SHA que quedaría obsoleta al editar documentación.
 - PR #1: abierto, en borrador, sin fusionar; base `main` en `8e9674a26cb99fd27a76046aadafd8a66026872d`.
-- CI #289 (push) y #290 (pull_request): `success`, 23 pasos completados en ambas ejecuciones sobre el snapshot `05c62f4`.
-- CI #287 (push) y #288 (pull_request): `success`, 23 pasos completados sobre el snapshot anterior `a5ee9cb`.
-- CI #282 (push) y #283 (pull_request): `success`, 19 pasos completados sobre el commit anterior `9f45d5f`.
+- HEAD actual: `f7fa59b6949cd57f3a18ac0c03cb8eb5ff5b2c29`.
+- CI del HEAD actual: [push #52451129447](https://github.com/Shibastian67/FIA_OFC/actions/runs/52451129447) y [pull_request #52451132425](https://github.com/Shibastian67/FIA_OFC/actions/runs/52451132425) terminaron en `success`, con 23/23 pasos en ambas ejecuciones.
+- El cambio anterior de mitigación de credenciales también pasó CI: push #52450663213 y pull_request #52450667715, 23/23 pasos en ambas.
 - `main` permanece sin modificar y no tiene branch protection ni checks obligatorios.
 - Cloudflare: Worker `fusion-ia-server` activo; la inspección de solo lectura del 28-dic encontró `AI`, `FUSION_AI_ENABLED=true`, `FUSION_LORA_ID` y el secreto `FUSION_CLIENT_KEY` por nombre/tipo. No se leyó el valor secreto. La rama V1.1 no está desplegada.
 - La inferencia está habilitada en la configuración del Worker, pero esta auditoría no ejecutó una solicitud real de chat ni midió calidad del modelo. El endpoint health no demuestra inferencia exitosa.
+- La clave Bearer del cliente ya no se guarda en `sessionStorage`; tampoco se precarga en el campo oculto de ajustes, que se limpia al cerrar el modal. Permanece en memoria mientras la página está abierta, por lo que sigue expuesta a JavaScript del mismo origen/XSS durante ese tiempo.
+- El evaluador G2 ahora exige que los valores requeridos aparezcan en campos de afirmación del resumen, no únicamente en citas de evidencia. Se añadió una prueba de regresión; los valores prohibidos siguen buscándose en toda la salida.
 - No se habilitó memoria persistente ni resúmenes automáticos. Los módulos de fallback y fidelidad siguen aislados, sin integración en el Worker.
 - G1 sigue bloqueada hasta que una segunda persona independiente complete V3 sin recibir etiquetas/racionales y se adjudiquen los desacuerdos. G2 es parcial; G3–G5 no medidas; G6–G7 parciales; G8 no autorizada.
 
@@ -218,7 +220,7 @@ Esta sección prevalece sobre el estado histórico fechado anteriormente en este
 
 ## Registro histórico — estado consolidado al 28 de diciembre de 2026
 
-Esta sección conserva el estado de esa fecha. Para el estado vigente, consultar «Estado operativo vigente» al inicio de este documento.
+Esta sección conserva el estado de esa fecha. Para el estado vigente, consultar la sección «Estado operativo vigente» de este documento.
 
 ### GitHub
 - Rama activa: fusion-core-v1.1-phase1-observability.
