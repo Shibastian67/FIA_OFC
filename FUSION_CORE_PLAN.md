@@ -203,9 +203,9 @@ Esta sección prevalece sobre el estado histórico fechado anteriormente en este
 
 - Repositorio: `Shibastian67/FIA_OFC`.
 - Rama: `fusion-core-v1.1-phase1-observability`.
-- HEAD: `9f45d5f48c3e088ce917952838c58aab3e2c4c4b`.
+- HEAD: `b01b3d4a64c2655e8e7924827c72240918537895`.
 - PR #1: abierto, en borrador, sin fusionar; base `main` en `8e9674a26cb99fd27a76046aadafd8a66026872d`.
-- CI #282 (push) y #283 (pull_request): `success`, 19 pasos completados en ambas ejecuciones sobre HEAD.
+- CI #282 (push) y #283 (pull_request): `success`, 19 pasos completados en ambas ejecuciones sobre el commit anterior `9f45d5f`. Los cambios documentales posteriores (`743b98f` y `b01b3d4`) aún requieren su propia validación CI.
 - `main` permanece sin modificar y no tiene branch protection ni checks obligatorios.
 - Cloudflare: Worker `fusion-ia-server` activo; la inspección de solo lectura del 28-dic encontró `AI`, `FUSION_AI_ENABLED=true`, `FUSION_LORA_ID` y el secreto `FUSION_CLIENT_KEY` por nombre/tipo. No se leyó el valor secreto. La rama V1.1 no está desplegada.
 - La inferencia está habilitada en la configuración del Worker, pero esta auditoría no ejecutó una solicitud real de chat ni midió calidad del modelo. El endpoint health no demuestra inferencia exitosa.
@@ -214,9 +214,9 @@ Esta sección prevalece sobre el estado histórico fechado anteriormente en este
 
 **Límites de esta fase:** CI verde significa que pasaron las comprobaciones automatizadas incluidas, no que el modelo razone correctamente ni que los resúmenes sean seguros. No fusionar ni desplegar sin revisión y autorización explícitas.
 
-## Estado consolidado de Fusion Core V1.1 — verificado el 28 de diciembre de 2026
+## Registro histórico — estado consolidado al 28 de diciembre de 2026
 
-Esta sección prevalece sobre notas históricas anteriores cuando exista contradicción.
+Esta sección conserva el estado de esa fecha. Para el estado vigente, consultar «Estado operativo vigente» al inicio de este documento.
 
 ### GitHub
 - Rama activa: fusion-core-v1.1-phase1-observability.
