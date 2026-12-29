@@ -203,9 +203,10 @@ Esta sección prevalece sobre el estado histórico fechado anteriormente en este
 
 - Repositorio: `Shibastian67/FIA_OFC`.
 - Rama: `fusion-core-v1.1-phase1-observability`.
-- HEAD: `b01b3d4a64c2655e8e7924827c72240918537895`.
+- HEAD: consultar la SHA actual de la rama en [GitHub](https://github.com/Shibastian67/FIA_OFC/tree/fusion-core-v1.1-phase1-observability); esta nota evita fijar una SHA que quedaría obsoleta al editar documentación.
 - PR #1: abierto, en borrador, sin fusionar; base `main` en `8e9674a26cb99fd27a76046aadafd8a66026872d`.
-- CI #287 (push) y #288 (pull_request): `success`, 23 pasos completados en ambas ejecuciones sobre el snapshot `a5ee9cb`.
+- CI #289 (push) y #290 (pull_request): `success`, 23 pasos completados en ambas ejecuciones sobre el snapshot `05c62f4`.
+- CI #287 (push) y #288 (pull_request): `success`, 23 pasos completados sobre el snapshot anterior `a5ee9cb`.
 - CI #282 (push) y #283 (pull_request): `success`, 19 pasos completados sobre el commit anterior `9f45d5f`.
 - `main` permanece sin modificar y no tiene branch protection ni checks obligatorios.
 - Cloudflare: Worker `fusion-ia-server` activo; la inspección de solo lectura del 28-dic encontró `AI`, `FUSION_AI_ENABLED=true`, `FUSION_LORA_ID` y el secreto `FUSION_CLIENT_KEY` por nombre/tipo. No se leyó el valor secreto. La rama V1.1 no está desplegada.
