@@ -66,4 +66,6 @@ test("el módulo de GitHub Pages importa el intérprete de salud", () => {
   assert.ok(source.includes("import { interpretGatewayHealth } from './gateway-health.mjs';"));
   assert.ok(source.includes("gatewayConnected"));
   assert.ok(source.includes("gatewayDetail"));
+  assert.ok(source.includes("let accessKey='';"), "La clave debe mantenerse solo en memoria.");
+  assert.ok(!source.includes("sessionStorage"), "La clave no debe persistirse en sessionStorage.");
 });
