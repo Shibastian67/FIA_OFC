@@ -203,10 +203,11 @@ Esta sección prevalece sobre notas históricas anteriores cuando exista contrad
 
 ### GitHub
 - Rama activa: fusion-core-v1.1-phase1-observability.
-- HEAD actual: d36cdda509719c5d47075abeb4c7a9549ec3d2ab.
+- HEAD actual: 4a00f118a9471b8ead9355418e4be44346930b56.
 - PR #1 continúa abierto, en borrador, sin fusionar y apuntando a main.
 - main permanece en 8e9674a26cb99fd27a76046aadafd8a66026872d; el diff del PR tiene esa base.
-- CI #278 (push) y #279 (pull request) terminaron con success en el HEAD actual, con los 19 pasos del job completados. Incluyen evaluación general, evaluación de memoria, revisión semántica V1/V2/V3, Worker, fallback, fidelidad, gateway, sintaxis, smoke test CORS/health y validación de datasets/documentos.
+- CI #278 (push) y #279 (pull request) terminaron con success en el commit previo d36cdda, con los 19 pasos del job completados.
+- CI #280 (push) y #281 (pull request) terminaron con success en el HEAD actual 4a00f11, con los 19 pasos del job completados. Incluyen evaluación general, evaluación de memoria, revisión semántica V1/V2/V3, Worker, fallback, fidelidad, gateway, sintaxis, smoke test CORS/health y validación de datasets/documentos.
 - CI #276 (push) y #277 (pull request) también finalizaron con success en el commit previo d94653d. CI #274/#275 ya habían validado la versión previa del paquete V3.
 - Varias ejecuciones intermedias fallaron en la validación final de documentación por una discrepancia literal entre la guía V3 y su aserción. Se corrigió la frase y se amplió la aserción; las CI #278/#279 confirman el estado corregido.
 - La rama main no tiene protección habilitada ni checks obligatorios configurados (protected=false). Se registró como riesgo; no se cambió la configuración.
