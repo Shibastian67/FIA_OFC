@@ -40,7 +40,7 @@ jobs:
 
       - name: Compile Python files
         working-directory: fusion-core
-        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py evaluate_memory.py test_memory_evaluator.py semantic_review.py test_semantic_review.py test_semantic_review_v2.py prepare_blind_review.py test_prepare_blind_review.py
+        run: python -m py_compile train_lora.py evaluate_results.py test_evaluator.py validate_adapter.py evaluate_memory.py test_memory_evaluator.py semantic_review.py test_semantic_review.py test_semantic_review_v2.py test_blind_review_v3.py prepare_blind_review.py test_prepare_blind_review.py
 
       - name: Run evaluator unit tests
         working-directory: fusion-core
@@ -54,9 +54,13 @@ jobs:
         working-directory: fusion-core
         run: python -m unittest -v test_semantic_review.py
 
-      - name: Run fresh semantic review V2 tests
+      - name: Run V2 archival fixture tests
         working-directory: fusion-core
         run: python -m unittest -v test_semantic_review_v2.py
+
+      - name: Run V3 answer-key-free blind packet tests
+        working-directory: fusion-core
+        run: python -m unittest -v test_blind_review_v3.py
 
       - name: Run blind review packet tests
         working-directory: fusion-core
@@ -156,7 +160,7 @@ jobs:
               for line in Path("semantic_review_cases_v2.jsonl").read_text(encoding="utf-8").splitlines()
               if line.strip()
           ]
-          assert len(fresh_cases) == 10, "El banco semántico V2 debe contener diez casos nuevos"
+          assert len(fresh_cases) == 10, "El banco semántico V2 debe contener diez casos"
           assert len({row["id"] for row in fresh_cases}) == len(fresh_cases), "IDs semánticos V2 duplicados"
           assert {row["id"] for row in fresh_cases}.isdisjoint({row["id"] for row in semantic_rows}), "V2 reutiliza IDs heredados"
           for row in fresh_cases:
@@ -169,20 +173,38 @@ jobs:
               for line in Path("blind_review_packet_v2.jsonl").read_text(encoding="utf-8").splitlines()
               if line.strip()
           ]
-          assert blind_v2 == build_packet(fresh_cases), "El paquete ciego V2 no coincide con sus fixtures"
-          assert len(blind_v2) == 10, "El paquete ciego V2 debe contener diez filas"
+          assert blind_v2 == build_packet(fresh_cases), "El paquete V2 debe coincidir con sus fixtures históricos"
+          assert len(blind_v2) == 10, "El paquete V2 debe contener diez filas"
+
+          blind_v3 = [
+              json.loads(line)
+              for line in Path("blind_review_packet_v3.jsonl").read_text(encoding="utf-8").splitlines()
+              if line.strip()
+          ]
+          assert len(blind_v3) == 10, "El paquete ciego V3 debe contener diez filas"
+          assert [row["id"] for row in blind_v3] == [f"V3-{i:02d}" for i in range(1, 11)], "IDs del paquete V3 inválidos"
+          required_v3 = {"id", "claim", "source_turns", "reviewer_label", "reviewer_rationale", "reviewer_evidence_refs"}
+          forbidden_v3 = {"category", "evidence", "expected_label", "rationale"}
+          for row in blind_v3:
+              assert set(row) == required_v3, "Campos inesperados en paquete V3"
+              assert forbidden_v3.isdisjoint(row), "El paquete V3 contiene datos de respuesta"
+              assert row["reviewer_label"] is None and row["reviewer_rationale"] == "" and row["reviewer_evidence_refs"] == [], "Campos del revisor no están vacíos"
+              assert row["claim"].strip() and row["source_turns"], "Caso V3 incompleto"
+              for turn in row["source_turns"]:
+                  assert set(turn) == {"role", "content"} and turn["role"] in {"user", "assistant", "tool", "system"}, "Turno V3 inválido"
+                  assert isinstance(turn["content"], str), "Contenido de turno V3 inválido"
 
           audit = Path("SEMANTIC_REVIEW_AUDIT.md").read_text(encoding="utf-8")
           contamination = Path("SEMANTIC_REVIEW_CONTAMINATION_AUDIT.md").read_text(encoding="utf-8")
           gate = Path("MEMORY_READINESS_GATE.md").read_text(encoding="utf-8")
           protocol = Path("SEMANTIC_REVIEW_PROTOCOL.md").read_text(encoding="utf-8")
           security = Path("SECURITY_REVIEW_V1_1.md").read_text(encoding="utf-8")
-          guide = Path("BLIND_REVIEW_GUIDE_V2.md").read_text(encoding="utf-8")
+          guide = Path("BLIND_REVIEW_GUIDE_V3.md").read_text(encoding="utf-8")
           assert "no satisface el requisito de un segundo revisor humano independiente" in audit
-          assert "ninguno de los diez casos actuales" in contamination
+          assert "V2 — invalidado por exposición de la clave" in contamination
           assert "NO APTO PARA ACTIVACIÓN" in gate
           assert "No se usa un LLM como juez automático" in protocol
           assert "sessionStorage" in security and "CORS" in security
-          assert "SR11–SR20" in guide
-          print("Notebook, datasets, paquetes ciegos V1/V2, auditorías y puertas de preparación válidos.")
+          assert "no debe consultar V1/V2" in guide
+          print("Notebook, datasets, paquetes ciegos V1/V2/V3, auditorías y puertas de preparación válidos.")
           PY
