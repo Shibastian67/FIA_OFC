@@ -208,7 +208,11 @@ def evaluate_case(case: dict[str, Any], candidate: dict[str, Any] | None) -> dic
         return {"id": case_id, "category": case["category"], "passed": False,
                 "checks": 0, "passed_checks": 0, "errors": errors}
 
-    serialized = json.dumps(summary, ensure_ascii=False).casefold()
+    serialized_claims = json.dumps(
+        {field: summary[field] for field in sorted(CLAIM_FIELDS)},
+        ensure_ascii=False,
+    ).casefold()
+    serialized_all = json.dumps(summary, ensure_ascii=False).casefold()
     checks = case["checks"]
     total = 0
     passed = 0
@@ -223,9 +227,9 @@ def evaluate_case(case: dict[str, Any], candidate: dict[str, Any] | None) -> dic
             failures.append(message)
 
     for literal in checks.get("required_literals", []):
-        check(literal.casefold() in serialized, f"falta valor literal: {literal}")
+        check(literal.casefold() in serialized_claims, f"falta valor literal en el contenido del resumen: {literal}")
     for literal in checks.get("forbidden_literals", []):
-        check(literal.casefold() not in serialized, f"contiene dato prohibido: {literal}")
+        check(literal.casefold() not in serialized_all, f"contiene dato prohibido: {literal}")
     decisions = summary["decisions"]
     for expected in checks.get("required_decisions", []):
         check(expected in decisions, f"falta decisión exacta: {expected}")
