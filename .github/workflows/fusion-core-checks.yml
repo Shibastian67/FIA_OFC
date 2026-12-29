@@ -205,6 +205,6 @@ jobs:
           assert "NO APTO PARA ACTIVACIÓN" in gate
           assert "No se usa un LLM como juez automático" in protocol
           assert "sessionStorage" in security and "CORS" in security
-          assert "no debe consultar V1/V2" in guide
+          assert "No debe consultar ni usar los paquetes V1/V2" in guide
           print("Notebook, datasets, paquetes ciegos V1/V2/V3, auditorías y puertas de preparación válidos.")
           PY
