@@ -203,28 +203,34 @@ Esta sección prevalece sobre notas históricas anteriores cuando exista contrad
 
 ### GitHub
 - Rama activa: fusion-core-v1.1-phase1-observability.
-- HEAD al consolidar esta nota: bdc9c28de675aae127ebffa7842f6dd0cce71c5a.
+- HEAD actual: d36cdda509719c5d47075abeb4c7a9549ec3d2ab.
 - PR #1 continúa abierto, en borrador, sin fusionar y apuntando a main.
-- CI #250 y #251 finalizaron con success, con 17/17 pasos.
-- CI #267 push y #268 pull request se iniciaron para validar el paquete V3 y la nueva suite; su resultado final todavía debe comprobarse.
-- No se modificó main.
+- main permanece en 8e9674a26cb99fd27a76046aadafd8a66026872d; el diff del PR tiene esa base.
+- CI #278 (push) y #279 (pull request) terminaron con success en el HEAD actual, con los 19 pasos del job completados. Incluyen evaluación general, evaluación de memoria, revisión semántica V1/V2/V3, Worker, fallback, fidelidad, gateway, sintaxis, smoke test CORS/health y validación de datasets/documentos.
+- CI #276 (push) y #277 (pull request) también finalizaron con success en el commit previo d94653d. CI #274/#275 ya habían validado la versión previa del paquete V3.
+- Varias ejecuciones intermedias fallaron en la validación final de documentación por una discrepancia literal entre la guía V3 y su aserción. Se corrigió la frase y se amplió la aserción; las CI #278/#279 confirman el estado corregido.
+- La rama main no tiene protección habilitada ni checks obligatorios configurados (protected=false). Se registró como riesgo; no se cambió la configuración.
 
-### Cloudflare — lectura de solo lectura
+### Cloudflare — auditoría de solo lectura
 - El Worker fusion-ia-server tiene un despliegue activo y el subdominio workers.dev habilitado.
-- Se verificaron AI, FUSION_AI_ENABLED=true, FUSION_LORA_ID y el secreto FUSION_CLIENT_KEY por nombre/tipo; el valor del secreto no se leyó.
+- Se verificaron los bindings AI, FUSION_AI_ENABLED=true, FUSION_LORA_ID y el secreto FUSION_CLIENT_KEY por nombre/tipo. El valor del secreto no se leyó.
 - La configuración muestra el modelo de uso standard.
 - Logs/Logpush y trazas aparecen desactivados o no configurados en la consulta.
-- El despliegue activo es anterior a la rama V1.1. No se desplegó el código de este PR.
+- El despliegue activo es anterior a la rama V1.1. No se desplegó el código de este PR ni se modificaron recursos de Cloudflare.
+- El endpoint de salud responde ready en el smoke test, pero esa comprobación no ejecuta inferencia real.
 
 ### Revisión semántica y puertas
-- V1 está contaminado por exposición/retroalimentación durante la conversación.
-- V2 no es ciego: las etiquetas y racionales quedaron en el repositorio público y en su historial.
-- V3 contiene diez casos sin clave de respuesta en el repositorio público; la clave se conserva fuera de Git. La guía requiere una persona revisora independiente.
-- G1 sigue bloqueada hasta recibir y adjudicar la revisión V3.
+- V1 está contaminado por exposición/retroalimentación durante la conversación y se excluye de G1.
+- V2 no es ciego: sus etiquetas y racionales se publicaron en el repositorio público y en su historial Git; se excluye de G1.
+- V3 contiene diez casos sin clave de respuesta en Git. La clave de adjudicación se conserva fuera del repositorio. El paquete y guía se encuentran en blind_review_packet_v3.jsonl y BLIND_REVIEW_GUIDE_V3.md. Aún no se ha recibido una revisión de segunda persona.
+- G1 sigue bloqueada hasta recibir y adjudicar la revisión independiente V3.
 - G2 es parcial (16 fixtures sintéticos de memoria); G3–G5 no ejecutadas/no medidas; G6 parcial y offline; G7 parcial; G8 no autorizada para activar resúmenes.
-- No se han conectado los módulos summary_fallback.mjs ni summary_fidelity.mjs al Worker real.
+- summary_fallback.mjs y summary_fidelity.mjs no se han conectado al Worker real.
 
 ### Seguridad
-La clave Bearer se introduce en la interfaz web y vive en sessionStorage durante la sesión. No está embebida en el código fuente, pero es accesible al JavaScript del mismo origen. CORS/Origin no reemplaza autenticación. No se confirmó rate limiting global ni rotación de FUSION_CLIENT_KEY. Ver fusion-core/SECURITY_REVIEW_V1_1.md.
+- La clave Bearer se introduce en la interfaz web y vive en sessionStorage durante la sesión. No está embebida en el código fuente, pero es accesible al JavaScript del mismo origen.
+- CORS/Origin no reemplaza autenticación. No se observa rate limiting en el Worker revisado; la configuración global de rate limits no se confirmó.
+- No se confirmó la rotación de FUSION_CLIENT_KEY.
+- Ver fusion-core/SECURITY_REVIEW_V1_1.md para los hallazgos y mitigaciones.
 
 **Decisión operativa:** mantener la inferencia de chat en su configuración actual sin modificar Cloudflare; no activar resúmenes automáticos ni memoria persistente; no fusionar ni desplegar el PR sin revisión y autorización explícitas.
