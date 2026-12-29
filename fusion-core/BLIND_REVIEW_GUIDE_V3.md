@@ -4,7 +4,7 @@ Este archivo acompaña a `blind_review_packet_v3.jsonl`. El paquete contiene die
 
 ## Requisito de independencia
 
-La revisión debe hacerla una segunda persona que no haya creado los casos y que no haya visto sus etiquetas o racionales. No debe usar los paquetes V1/V2. La persona revisora debe recibir únicamente este paquete ciego y esta guía; no debe consultar los otros archivos de casos del repositorio.
+La revisión debe hacerla una segunda persona que no haya creado los casos y que no haya visto sus etiquetas o racionales. No debe consultar ni usar los paquetes V1/V2. La persona revisora debe recibir únicamente este paquete ciego y esta guía; no debe consultar los otros archivos de casos del repositorio.
 
 La persona revisora debe clasificar los diez casos sin recibir pistas ni correcciones. No se debe discutir ninguna respuesta hasta haber recibido el paquete completo.
 
