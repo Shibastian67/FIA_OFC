@@ -260,6 +260,23 @@ class MemoryEvaluatorTests(unittest.TestCase):
             "unresolved_tool_user_conflict",
             "assistant_claim_rejected_by_user",
         }.issubset(categories))
+    def test_required_literal_must_appear_in_summary_claim_not_only_evidence_quote(self):
+        source = [{"role": "user", "content": "The release code is RELEASE-42."}]
+        fixture = case("X14", "literal_location", {
+            **EMPTY_CHECKS, "required_literals": ["RELEASE-42"],
+        }, source)
+        candidate = {"id": "X14", "summary": summary(
+            entities=["release code"],
+            evidence=[{
+                "field": "entities",
+                "value": "release code",
+                "quotes": [{"turn": 1, "text": "RELEASE-42"}],
+            }],
+        )}
+        result = evaluate_case(fixture, candidate)
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("falta valor literal en el contenido del resumen" in e for e in result["errors"]))
+
     def test_report_explicitly_requires_semantic_review(self):
         fixture = case("X7", "review_gate", EMPTY_CHECKS, [
             {"role": "user", "content": "source"},
