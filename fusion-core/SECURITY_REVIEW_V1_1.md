@@ -59,3 +59,19 @@ La documentación del proyecto indica que no existe confirmación de rotación d
 Esta revisión es estática y parcial. No valida CSP efectiva, configuración de rate limits, Access policies, logs, rotación de secretos ni el despliegue real. No despliega cambios ni altera Cloudflare.
 
 **Recomendación:** no usar una clave Bearer compartida de larga duración como control definitivo para un producto personal con datos privados. Mantener el servicio en modo controlado hasta rotar credenciales y definir una identidad de usuario/limitación de uso.
+
+
+## Verificación de configuración desplegada — 28 de diciembre de 2026
+
+Consulta de solo lectura a Cloudflare API y diagrama del Worker desplegado:
+- Worker: fusion-ia-server.
+- Binding de recurso: AI.
+- Variables de texto configuradas: FUSION_AI_ENABLED=true y FUSION_LORA_ID presente.
+- Binding secreto: FUSION_CLIENT_KEY como secret_text. Se verificó el nombre/tipo, no el valor.
+- Modelo de uso: standard.
+- Logpush y observabilidad aparecen desactivados o no configurados en la respuesta de configuración consultada.
+- Despliegue activo observado: versión 4fb741e9-a349-4c2c-bbcf-11ad137123e4 con 100% de tráfico; creada el 27 de diciembre de 2026 a las 19:45 UTC.
+
+La configuración confirma que el Worker está habilitado para inferencia de chat, pero no demuestra que cada solicitud de inferencia sea exitosa ni mide calidad del modelo. La rama V1.1 no coincide automáticamente con el despliegue activo: los cambios del PR siguen sin desplegarse.
+
+Esta verificación no leyó valores secretos ni modificó recursos. No confirmó la rotación de FUSION_CLIENT_KEY.
