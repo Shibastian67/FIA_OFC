@@ -68,4 +68,7 @@ test("el módulo de GitHub Pages importa el intérprete de salud", () => {
   assert.ok(source.includes("gatewayDetail"));
   assert.ok(source.includes("let accessKey='';"), "La clave debe mantenerse solo en memoria.");
   assert.ok(!source.includes("sessionStorage"), "La clave no debe persistirse en sessionStorage.");
+  assert.ok(!source.includes("$('accessKey').value=accessKey"), "No precargar la credencial en el DOM.");
+  assert.ok(source.includes("function closeSettings(){$('accessKey').value='';"), "Limpiar el campo al cerrar ajustes.");
+  assert.ok(source.includes("if(k)accessKey=k;"), "Un campo vacío no debe borrar una clave ya activa.");
 });
