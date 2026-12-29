@@ -196,3 +196,35 @@ La auditoría del 27 de diciembre identificó que el Worker no preservaba metada
 - Se añadieron pruebas CI específicas para el validador de fidelidad. Este comprueba procedencia literal, no implicación semántica.
 - La documentación oficial del modelo Mistral LoRA expone `usage.prompt_tokens`, `usage.completion_tokens` y `usage.total_tokens`. El Worker y la interfaz ahora conservan/muestran solo esos valores si realmente llegan y son válidos; se eliminó la fabricación de `finish_reason`.
 - G6 permanece parcial por no estar conectada la inferencia de resumen ni demostrada la cancelación real del proveedor. G3–G5 siguen sin ejecutar; no se activó memoria ni se desplegó el Worker.
+
+## Estado consolidado de Fusion Core V1.1 — verificado el 28 de diciembre de 2026
+
+Esta sección prevalece sobre notas históricas anteriores cuando exista contradicción.
+
+### GitHub
+- Rama activa: fusion-core-v1.1-phase1-observability.
+- HEAD al consolidar esta nota: bdc9c28de675aae127ebffa7842f6dd0cce71c5a.
+- PR #1 continúa abierto, en borrador, sin fusionar y apuntando a main.
+- CI #250 y #251 finalizaron con success, con 17/17 pasos.
+- CI #267 push y #268 pull request se iniciaron para validar el paquete V3 y la nueva suite; su resultado final todavía debe comprobarse.
+- No se modificó main.
+
+### Cloudflare — lectura de solo lectura
+- El Worker fusion-ia-server tiene un despliegue activo y el subdominio workers.dev habilitado.
+- Se verificaron AI, FUSION_AI_ENABLED=true, FUSION_LORA_ID y el secreto FUSION_CLIENT_KEY por nombre/tipo; el valor del secreto no se leyó.
+- La configuración muestra el modelo de uso standard.
+- Logs/Logpush y trazas aparecen desactivados o no configurados en la consulta.
+- El despliegue activo es anterior a la rama V1.1. No se desplegó el código de este PR.
+
+### Revisión semántica y puertas
+- V1 está contaminado por exposición/retroalimentación durante la conversación.
+- V2 no es ciego: las etiquetas y racionales quedaron en el repositorio público y en su historial.
+- V3 contiene diez casos sin clave de respuesta en el repositorio público; la clave se conserva fuera de Git. La guía requiere una persona revisora independiente.
+- G1 sigue bloqueada hasta recibir y adjudicar la revisión V3.
+- G2 es parcial (16 fixtures sintéticos de memoria); G3–G5 no ejecutadas/no medidas; G6 parcial y offline; G7 parcial; G8 no autorizada para activar resúmenes.
+- No se han conectado los módulos summary_fallback.mjs ni summary_fidelity.mjs al Worker real.
+
+### Seguridad
+La clave Bearer se introduce en la interfaz web y vive en sessionStorage durante la sesión. No está embebida en el código fuente, pero es accesible al JavaScript del mismo origen. CORS/Origin no reemplaza autenticación. No se confirmó rate limiting global ni rotación de FUSION_CLIENT_KEY. Ver fusion-core/SECURITY_REVIEW_V1_1.md.
+
+**Decisión operativa:** mantener la inferencia de chat en su configuración actual sin modificar Cloudflare; no activar resúmenes automáticos ni memoria persistente; no fusionar ni desplegar el PR sin revisión y autorización explícitas.
