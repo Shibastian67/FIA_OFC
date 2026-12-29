@@ -243,12 +243,16 @@ test("expone solo contadores de uso válidos que el proveedor realmente devuelve
   assert.equal(Object.hasOwn(payload.choices[0], "finish_reason"), false);
 });
 
-test("omite contadores de uso mal formados o negativos", async () => {
+test("omite contadores de uso mal formados, negativos o no enteros", async () => {
   const env = {
     FUSION_AI_ENABLED: "true",
     FUSION_CLIENT_KEY: "test-key",
     FUSION_LORA_ID: "test-finetune",
-    AI: { run: async () => ({ response: "Respuesta.", usage: { prompt_tokens: -2, completion_tokens: "9" } }) },
+    AI: { run: async () => ({ response: "Respuesta.", usage: {
+      prompt_tokens: -2,
+      completion_tokens: "9",
+      total_tokens: 2.5,
+    } }) },
   };
   const response = await worker.fetch(
     makeRequest("/api/chat", {
@@ -261,6 +265,35 @@ test("omite contadores de uso mal formados o negativos", async () => {
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(Object.hasOwn(payload, "usage"), false);
+});
+
+test("conserva solo contadores enteros seguros de uso", async () => {
+  const env = {
+    FUSION_AI_ENABLED: "true",
+    FUSION_CLIENT_KEY: "test-key",
+    FUSION_LORA_ID: "test-finetune",
+    AI: {
+      run: async () => ({
+        response: "Respuesta.",
+        usage: {
+          prompt_tokens: 12,
+          completion_tokens: Number.MAX_SAFE_INTEGER + 1,
+          total_tokens: 12.75,
+        },
+      }),
+    },
+  };
+  const response = await worker.fetch(
+    makeRequest("/api/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-key" },
+      body: { messages: [{ role: "user", content: "Hola" }] },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.deepEqual(payload.usage, { prompt_tokens: 12 });
 });
 
 test("rechaza conversaciones sin mensajes del usuario", async () => {
